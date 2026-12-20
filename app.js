@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "goals_2027_v1";
+  const STORAGE_KEY = "goals_2027_v2";
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const hasCloud = Boolean(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9"));
 
@@ -20,10 +20,53 @@
 
   const CHECK_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
+  const PLUS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
 
-  // Clean universal public start for 2027 (zero forced personal goals)
+  const WIDGET_CATALOG = [
+    {
+      id: "capital",
+      title: "Копилка и цели по деньгам",
+      desc: "Баланс, быстрые кнопки и прогресс финансовых целей",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>`,
+    },
+    {
+      id: "chart",
+      title: "График роста капитала",
+      desc: "Линия накоплений по датам из журнала",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>`,
+    },
+    {
+      id: "focus",
+      title: "Следующие шаги",
+      desc: "Три ближайшие незакрытые цели с отметками",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`,
+    },
+    {
+      id: "categories",
+      title: "Прогресс по категориям",
+      desc: "Сводка выполнения целей по каждой сфере",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>`,
+    },
+    {
+      id: "habits",
+      title: "Трекер привычек",
+      desc: "Недельная сетка отметок Пн–Вс",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
+    },
+    {
+      id: "countdown",
+      title: "Обратный отсчёт",
+      desc: "Сколько дней осталось до вашей важной даты",
+      icon: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    },
+  ];
+
+  const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+  // Clean public start: empty widget slots so every user builds their own dashboard
   function getDefaultState() {
     return {
+      widgets: [],
       deposits: [],
       goals: [
         { id: "g1", cat: "Работа и доход", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
@@ -31,31 +74,49 @@
         { id: "g3", cat: "Быт и поездки", title: "Съездить в новую страну или город", done: false },
         { id: "g4", cat: "Здоровье и режим", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
       ],
+      habits: [
+        { id: "h1", title: "Тренировка", days: [0, 0, 0, 0, 0, 0, 0] },
+      ],
+      countdown: { label: "Новый год 2027", date: "2027-01-01" },
     };
   }
 
   function getCleanState() {
     return {
+      widgets: [],
       deposits: [],
       goals: [],
+      habits: [],
+      countdown: { label: "Новый год 2027", date: "2027-01-01" },
     };
   }
 
   let state = getDefaultState();
   let activeFilter = "Все";
 
+  function normalizeState(s) {
+    const base = getDefaultState();
+    return {
+      widgets: Array.isArray(s.widgets) ? s.widgets : [],
+      deposits: Array.isArray(s.deposits) ? s.deposits : [],
+      goals: Array.isArray(s.goals) ? s.goals : base.goals,
+      habits: Array.isArray(s.habits) ? s.habits : base.habits,
+      countdown: s.countdown && s.countdown.date ? s.countdown : base.countdown,
+    };
+  }
+
   function loadState(cb) {
     if (hasCloud) {
       tg.CloudStorage.getItem(STORAGE_KEY, (err, val) => {
         if (!err && val) {
-          try { state = JSON.parse(val); } catch (_) {}
+          try { state = normalizeState(JSON.parse(val)); } catch (_) {}
         }
         cb();
       });
     } else {
       const val = localStorage.getItem(STORAGE_KEY);
       if (val) {
-        try { state = JSON.parse(val); } catch (_) {}
+        try { state = normalizeState(JSON.parse(val)); } catch (_) {}
       }
       cb();
     }
@@ -74,14 +135,17 @@
   }
 
   function fmtEur(n) {
-    const v = Math.round(Number(n || 0));
-    return v.toLocaleString("ru-RU") + " €";
+    return Math.round(Number(n || 0)).toLocaleString("ru-RU") + " €";
   }
 
   function fmtDateRu(iso) {
     if (!iso) return "";
     const [y, m, d] = iso.split("-");
     return `${d}.${m}.${y}`;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
   function goalProgress(g, cap, depCount) {
@@ -115,48 +179,35 @@
     const end2027 = new Date("2028-01-01T00:00:00");
     const badge = document.getElementById("countdownBadge");
     if (now < target) {
-      const days = Math.ceil((target - now) / 86400000);
-      badge.textContent = `До 2027 года ${days} дн.`;
+      badge.textContent = `До 2027 года ${Math.ceil((target - now) / 86400000)} дн.`;
     } else if (now < end2027) {
-      const left = Math.ceil((end2027 - now) / 86400000);
-      badge.textContent = `2027 · осталось ${left} дн.`;
+      badge.textContent = `2027 · осталось ${Math.ceil((end2027 - now) / 86400000)} дн.`;
     } else {
       badge.textContent = "Итоги 2027";
     }
   }
 
-  function renderChart() {
-    const wrap = document.getElementById("chartWrap");
-    const deltaEl = document.getElementById("chartDelta");
+  function buildChartSvg() {
     const sorted = [...state.deposits].sort((a, b) => a.date.localeCompare(b.date));
     if (sorted.length === 0) {
-      deltaEl.textContent = "+0 €";
-      wrap.innerHTML = `<div class="empty-state">Добавьте первое пополнение, чтобы увидеть график</div>`;
-      return;
+      return { delta: "+0 €", html: `<div class="empty-state">Добавьте первое пополнение, чтобы увидеть график</div>` };
     }
-
     const byDate = {};
-    sorted.forEach((d) => {
-      byDate[d.date] = (byDate[d.date] || 0) + Number(d.amount || 0);
-    });
+    sorted.forEach((d) => { byDate[d.date] = (byDate[d.date] || 0) + Number(d.amount || 0); });
     const dates = Object.keys(byDate).sort();
     let acc = 0;
-    const pts = dates.map((dt) => {
-      acc += byDate[dt];
-      return { date: dt, value: Math.round(acc) };
-    });
-    deltaEl.textContent = "+" + fmtEur(acc);
+    const pts = dates.map((dt) => { acc += byDate[dt]; return { date: dt, value: Math.round(acc) }; });
 
     const W = 440, H = 168, padL = 36, padR = 16, padT = 18, padB = 26;
     const iw = W - padL - padR, ih = H - padT - padB;
     const rawMax = Math.max(100, ...pts.map((p) => p.value));
     const maxV = Math.ceil(rawMax / 100) * 100;
 
-    const coords = pts.map((p, i) => {
-      const x = pts.length === 1 ? padL + iw / 2 : padL + (i / (pts.length - 1)) * iw;
-      const y = padT + ih - (p.value / maxV) * ih;
-      return { x, y, ...p };
-    });
+    const coords = pts.map((p, i) => ({
+      x: pts.length === 1 ? padL + iw / 2 : padL + (i / (pts.length - 1)) * iw,
+      y: padT + ih - (p.value / maxV) * ih,
+      ...p,
+    }));
 
     const lineD = coords.length === 1
       ? `M ${padL} ${coords[0].y.toFixed(1)} L ${W - padR} ${coords[0].y.toFixed(1)}`
@@ -168,10 +219,9 @@
 
     const gridLines = [0, 0.5, 1].map((f) => {
       const y = padT + ih - f * ih;
-      const val = Math.round(maxV * f);
       return `
         <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(237,237,237,0.07)" stroke-width="1"/>
-        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#85858b" font-family="IBM Plex Mono, monospace" font-size="11">${val}</text>`;
+        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#85858b" font-family="IBM Plex Mono, monospace" font-size="11">${Math.round(maxV * f)}</text>`;
     }).join("");
 
     const pointsMarkup = coords.map((c, i) => {
@@ -181,23 +231,220 @@
         <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#85858b" font-family="IBM Plex Mono, monospace" font-size="11">${c.date.slice(8, 10)}.${c.date.slice(5, 7)}</text>`;
     }).join("");
 
-    wrap.innerHTML = `
-      <svg viewBox="0 0 ${W} ${H}">
-        <defs>
-          <linearGradient id="graphFade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#4cc38a" stop-opacity="0.16"/>
-            <stop offset="100%" stop-color="#4cc38a" stop-opacity="0"/>
-          </linearGradient>
-        </defs>
-        ${gridLines}
-        <path d="${areaD}" fill="url(#graphFade)" />
-        <path d="${lineD}" fill="none" stroke="#4cc38a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        ${pointsMarkup}
-      </svg>`;
+    return {
+      delta: "+" + fmtEur(acc),
+      html: `
+        <svg viewBox="0 0 ${W} ${H}">
+          <defs>
+            <linearGradient id="graphFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4cc38a" stop-opacity="0.16"/>
+              <stop offset="100%" stop-color="#4cc38a" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <path d="${areaD}" fill="url(#graphFade)" />
+          <path d="${lineD}" fill="none" stroke="#4cc38a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          ${pointsMarkup}
+        </svg>`,
+    };
   }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function renderWidgetHtml(id, cap, depCount, overall) {
+    const removeBtn = `<button class="del-btn" data-remove-widget="${id}" aria-label="Убрать виджет">${CLOSE_SVG}</button>`;
+
+    if (id === "capital") {
+      const capGoals = state.goals.filter((g) => g.auto === "capital" && g.target > 0).sort((a, b) => a.target - b.target);
+      const msHtml = capGoals.length
+        ? capGoals.map((g, idx) => {
+            const p = Math.min(100, (cap / g.target) * 100);
+            return `
+              <div class="ms-item">
+                <div class="ms-top">
+                  <span class="ms-name">${escapeHtml(g.title)}</span>
+                  <span class="ms-num mono">${fmtEur(cap)} / ${g.target.toLocaleString("ru-RU")} € · ${Math.round(p)}%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill ${idx === 0 ? "lead" : ""}" style="width:${p.toFixed(1)}%"></div></div>
+              </div>`;
+          }).join("")
+        : `<div class="ms-empty"><span>Финансовые цели пока не заданы</span><button class="text-link" data-open-cap-goal="1">Добавить</button></div>`;
+      const circ = 163.36;
+      return `
+        <section class="card capital-card">
+          <div class="capital-top">
+            <div>
+              <div class="card-sub">Капитал на сегодня</div>
+              <div class="capital-figure mono">${fmtEur(cap)}</div>
+            </div>
+            <div class="widget-actions">
+              <div class="ring-compact">
+                <svg class="progress-ring" viewBox="0 0 64 64">
+                  <circle class="ring-bg" cx="32" cy="32" r="26" />
+                  <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - overall / 100)).toFixed(2)}" />
+                </svg>
+                <span class="ring-dot mono">${Math.round(overall)}%</span>
+              </div>
+              ${removeBtn}
+            </div>
+          </div>
+          <div class="quick-row">
+            <button class="ctrl-btn" data-quick="10">+10 €</button>
+            <button class="ctrl-btn" data-quick="20">+20 €</button>
+            <button class="ctrl-btn" data-quick="50">+50 €</button>
+            <button class="ctrl-btn primary" data-open-deposit="1">Другая</button>
+          </div>
+          <div class="milestones">${msHtml}</div>
+        </section>`;
+    }
+
+    if (id === "chart") {
+      const ch = buildChartSvg();
+      return `
+        <section class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Рост капитала</h2>
+              <div class="card-sub">Накопительный итог по датам</div>
+            </div>
+            <div class="widget-actions">
+              <div class="chart-delta mono">${ch.delta}</div>
+              ${removeBtn}
+            </div>
+          </div>
+          <div class="chart-wrap">${ch.html}</div>
+        </section>`;
+    }
+
+    if (id === "focus") {
+      const focus = state.goals.filter((g) => !goalProgress(g, cap, depCount).done).slice(0, 3);
+      const body = focus.length
+        ? focus.map((g) => {
+            const pr = goalProgress(g, cap, depCount);
+            const sub = g.target ? `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}` : g.cat;
+            return `
+              <div class="goal-row">
+                <button class="check-btn" data-toggle="${g.id}" aria-label="Отметить"></button>
+                <div class="goal-body">
+                  <div class="goal-title">${escapeHtml(g.title)}</div>
+                  <div class="goal-prog-txt mono" style="margin-top:4px">${escapeHtml(sub)}</div>
+                </div>
+              </div>`;
+          }).join("")
+        : `<div class="empty-state">Все цели отмечены выполненными</div>`;
+      return `
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">Следующие шаги</h2>
+            <div class="widget-actions">
+              <button class="text-link" data-jump="goals">Все</button>
+              ${removeBtn}
+            </div>
+          </div>
+          <div class="list-stack">${body}</div>
+        </section>`;
+    }
+
+    if (id === "categories") {
+      const byCat = {};
+      state.goals.forEach((g) => {
+        const pr = goalProgress(g, cap, depCount);
+        if (!byCat[g.cat]) byCat[g.cat] = { sum: 0, n: 0 };
+        byCat[g.cat].sum += pr.pct;
+        byCat[g.cat].n += 1;
+      });
+      const keys = Object.keys(byCat);
+      const body = keys.length
+        ? `<div class="cat-prog-list">${keys.map((k, idx) => {
+            const p = Math.round((byCat[k].sum / byCat[k].n) * 100);
+            return `
+              <div class="ms-item">
+                <div class="ms-top">
+                  <span class="ms-name">${escapeHtml(k)}</span>
+                  <span class="ms-num mono">${p}%</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill ${idx === 0 || p >= 100 ? "lead" : ""}" style="width:${p}%"></div></div>
+              </div>`;
+          }).join("")}</div>`
+        : `<div class="empty-state">Добавьте цели во вкладке «Цели»</div>`;
+      return `
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">Прогресс по категориям</h2>
+            ${removeBtn}
+          </div>
+          ${body}
+        </section>`;
+    }
+
+    if (id === "habits") {
+      const body = state.habits.length
+        ? `<div class="habits-list">${state.habits.map((h) => {
+            const done = (h.days || []).filter(Boolean).length;
+            return `
+              <div class="habit-row">
+                <div class="habit-head">
+                  <span>${escapeHtml(h.title)}</span>
+                  <div class="widget-actions">
+                    <span class="goal-prog-txt mono">${done} / 7</span>
+                    <button class="del-btn" data-del-habit="${h.id}" aria-label="Удалить привычку">${CLOSE_SVG}</button>
+                  </div>
+                </div>
+                <div class="habit-days">
+                  ${WEEK_DAYS.map((lbl, idx) => `<button class="day-btn ${(h.days || [])[idx] ? "on" : ""}" data-habit-day="${h.id}:${idx}">${lbl}</button>`).join("")}
+                </div>
+              </div>`;
+          }).join("")}</div>`
+        : `<div class="empty-state">Пока нет привычек</div>`;
+      return `
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">Привычки недели</h2>
+            <div class="widget-actions">
+              <button class="text-link" data-open-habit="1">Добавить</button>
+              ${removeBtn}
+            </div>
+          </div>
+          ${body}
+        </section>`;
+    }
+
+    if (id === "countdown") {
+      const cd = state.countdown || { label: "Новый год 2027", date: "2027-01-01" };
+      const diff = Math.ceil((new Date(cd.date + "T00:00:00") - new Date()) / 86400000);
+      const val = diff >= 0 ? diff : Math.abs(diff);
+      const unit = diff >= 0 ? "дн. осталось" : "дн. прошло";
+      return `
+        <section class="card">
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <h2 class="card-title">${escapeHtml(cd.label)}</h2>
+              <div class="card-sub mono">${fmtDateRu(cd.date)}</div>
+            </div>
+            <div class="widget-actions">
+              <button class="text-link" data-open-countdown="1">Изменить</button>
+              ${removeBtn}
+            </div>
+          </div>
+          <div class="cd-row">
+            <div><span class="cd-days mono">${val}</span><span class="cd-unit">${unit}</span></div>
+          </div>
+        </section>`;
+    }
+    return "";
+  }
+
+  function renderWidgetPicker() {
+    document.getElementById("widgetPickerList").innerHTML = WIDGET_CATALOG.map((w) => {
+      const added = state.widgets.includes(w.id);
+      return `
+        <button class="picker-item ${added ? "added" : ""}" data-toggle-widget="${w.id}">
+          <div class="picker-icon">${w.icon}</div>
+          <div class="picker-body">
+            <div class="picker-title">${w.title}</div>
+            <div class="picker-desc">${w.desc}</div>
+          </div>
+          <span class="picker-state mono">${added ? "Добавлен" : "+"}</span>
+        </button>`;
+    }).join("");
   }
 
   function render() {
@@ -214,62 +461,35 @@
       if (pr.done) doneCount++;
     });
     const overall = state.goals.length ? Math.round((pctSum / state.goals.length) * 1000) / 10 : 0;
-    const pctText = overall.toFixed(overall % 1 === 0 ? 0 : 1).replace(".", ",") + "%";
-
-    document.getElementById("overallPct").textContent = pctText;
-    document.getElementById("ringShortPct").textContent = Math.round(overall) + "%";
-    const circ = 163.36;
-    document.getElementById("overallRing").style.strokeDashoffset = (circ * (1 - overall / 100)).toFixed(2);
-
+    document.getElementById("overallPct").textContent = overall.toFixed(overall % 1 === 0 ? 0 : 1).replace(".", ",") + "%";
     document.getElementById("goalsDoneStat").textContent = `${doneCount} / ${state.goals.length}`;
-    const depGoal = state.goals.find((g) => g.auto === "deposits" && g.target);
-    document.getElementById("depositsCountStat").textContent = depGoal ? `${depCount} / ${depGoal.target}` : String(depCount);
-    document.getElementById("capitalTotal").textContent = fmtEur(cap);
+    document.getElementById("widgetsCountStat").textContent = `${state.widgets.length} / ${WIDGET_CATALOG.length}`;
 
-    // Dynamic financial milestones driven by user's own "capital" goals (nothing hardcoded!)
-    const capGoals = state.goals
-      .filter((g) => g.auto === "capital" && g.target > 0)
-      .sort((a, b) => a.target - b.target);
-    const msBox = document.getElementById("milestonesBox");
-    if (capGoals.length > 0) {
-      msBox.innerHTML = capGoals.map((g, idx) => {
-        const p = Math.min(100, (cap / g.target) * 100);
-        return `
-          <div class="ms-item">
-            <div class="ms-top">
-              <span class="ms-name">${escapeHtml(g.title)}</span>
-              <span class="ms-num mono">${fmtEur(cap)} / ${g.target.toLocaleString("ru-RU")} € · ${Math.round(p)}%</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill ${idx === 0 ? "lead" : ""}" style="width:${p.toFixed(1)}%"></div></div>
-          </div>`;
-      }).join("");
+    // Render modular widgets board
+    const board = document.getElementById("widgetsBoard");
+    if (state.widgets.length === 0) {
+      board.innerHTML = `
+        <button class="empty-slot" data-open-picker="1">
+          <span class="slot-plus">${PLUS_SVG}</span>
+          <span class="slot-title">Добавить виджет</span>
+          <span class="slot-sub">Копилка, график, привычки или прогресс целей</span>
+        </button>
+        <button class="empty-slot" data-open-picker="1">
+          <span class="slot-plus">${PLUS_SVG}</span>
+          <span class="slot-title">Добавить виджет</span>
+          <span class="slot-sub">Соберите главный экран под себя</span>
+        </button>`;
     } else {
-      msBox.innerHTML = `
-        <div class="ms-empty">
-          <span>Финансовые цели пока не заданы</span>
-          <button class="text-link" data-open-cap-goal="1">Добавить цель</button>
-        </div>`;
+      const cards = state.widgets.map((id) => renderWidgetHtml(id, cap, depCount, overall)).join("");
+      const addMore = state.widgets.length < WIDGET_CATALOG.length
+        ? `<button class="empty-slot compact" data-open-picker="1"><span class="slot-plus">${PLUS_SVG}</span><span class="slot-title">Добавить виджет</span></button>`
+        : "";
+      board.innerHTML = cards + addMore;
     }
 
-    renderChart();
+    renderWidgetPicker();
 
-    const focus = state.goals.filter((g) => !goalProgress(g, cap, depCount).done).slice(0, 3);
-    const focusBox = document.getElementById("focusGoalsList");
-    focusBox.innerHTML = focus.length
-      ? focus.map((g) => {
-          const pr = goalProgress(g, cap, depCount);
-          const sub = g.target ? `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}` : g.cat;
-          return `
-            <div class="goal-row">
-              <button class="check-btn" data-toggle="${g.id}" aria-label="Отметить выполненным"></button>
-              <div class="goal-body">
-                <div class="goal-title">${escapeHtml(g.title)}</div>
-                <div class="goal-prog-txt mono" style="margin-top:4px">${sub}</div>
-              </div>
-            </div>`;
-        }).join("")
-      : `<div class="empty-state">Все цели отмечены выполненными</div>`;
-
+    // Goals tab
     const cats = ["Все", ...Array.from(new Set(state.goals.map((g) => g.cat)))];
     if (!cats.includes(activeFilter)) activeFilter = "Все";
     document.getElementById("categoryFilter").innerHTML = cats.map((c) =>
@@ -278,9 +498,7 @@
 
     const filtered = activeFilter === "Все" ? state.goals : state.goals.filter((g) => g.cat === activeFilter);
     const grouped = {};
-    filtered.forEach((g) => {
-      (grouped[g.cat] = grouped[g.cat] || []).push(g);
-    });
+    filtered.forEach((g) => { (grouped[g.cat] = grouped[g.cat] || []).push(g); });
 
     document.getElementById("goalsContainer").innerHTML = Object.keys(grouped).map((cat) => {
       const items = grouped[cat].map((g) => {
@@ -307,8 +525,9 @@
           </div>`;
       }).join("");
       return `<div class="cat-label">${escapeHtml(cat)}</div>${items}`;
-    }).join("") || `<div class="empty-state">В этой категории пока нет целей</div>`;
+    }).join("") || `<div class="empty-state">Пока нет целей — нажмите «Добавить»</div>`;
 
+    // Deposits tab
     const avg = depCount ? cap / depCount : 0;
     document.getElementById("logCountVal").textContent = String(depCount);
     document.getElementById("logAvgVal").textContent = fmtEur(avg);
@@ -345,6 +564,14 @@
     render();
   }
 
+  function openDepositModal() {
+    document.getElementById("depDate").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("depAmount").value = "";
+    document.getElementById("depNote").value = "";
+    document.getElementById("depositModal").classList.add("open");
+    setTimeout(() => document.getElementById("depAmount").focus(), 100);
+  }
+
   function switchTab(name) {
     document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
@@ -355,11 +582,46 @@
 
   document.addEventListener("click", (e) => {
     const t = e.target;
+
     const navBtn = t.closest("[data-tab]");
     if (navBtn) return switchTab(navBtn.dataset.tab);
 
     const jumpBtn = t.closest("[data-jump]");
     if (jumpBtn) return switchTab(jumpBtn.dataset.jump);
+
+    const openPicker = t.closest("[data-open-picker]");
+    if (openPicker) {
+      haptic("light");
+      return document.getElementById("widgetPickerModal").classList.add("open");
+    }
+
+    const togWidget = t.closest("[data-toggle-widget]");
+    if (togWidget) {
+      const wid = togWidget.dataset.toggleWidget;
+      if (state.widgets.includes(wid)) {
+        state.widgets = state.widgets.filter((x) => x !== wid);
+        showToast("Виджет убран");
+      } else {
+        state.widgets.push(wid);
+        showToast("Виджет добавлен");
+      }
+      saveState();
+      haptic("light");
+      return render();
+    }
+
+    const remWidget = t.closest("[data-remove-widget]");
+    if (remWidget) {
+      const wid = remWidget.dataset.removeWidget;
+      state.widgets = state.widgets.filter((x) => x !== wid);
+      saveState();
+      haptic("medium");
+      showToast("Виджет убран");
+      return render();
+    }
+
+    const openDep = t.closest("[data-open-deposit]");
+    if (openDep) return openDepositModal();
 
     const openCapGoal = t.closest("[data-open-cap-goal]");
     if (openCapGoal) {
@@ -367,8 +629,43 @@
       document.getElementById("goalCategory").value = "Капитал";
       document.getElementById("goalTarget").value = "";
       document.getElementById("goalUnit").value = "€";
-      document.getElementById("goalModal").classList.add("open");
+      return document.getElementById("goalModal").classList.add("open");
+    }
+
+    const openHabit = t.closest("[data-open-habit]");
+    if (openHabit) {
+      document.getElementById("habitTitle").value = "";
+      return document.getElementById("habitModal").classList.add("open");
+    }
+
+    const habitDay = t.closest("[data-habit-day]");
+    if (habitDay) {
+      const [hid, idxStr] = habitDay.dataset.habitDay.split(":");
+      const h = state.habits.find((x) => x.id === hid);
+      if (h) {
+        const idx = Number(idxStr);
+        if (!Array.isArray(h.days)) h.days = [0, 0, 0, 0, 0, 0, 0];
+        h.days[idx] = h.days[idx] ? 0 : 1;
+        saveState();
+        haptic("light");
+        render();
+      }
       return;
+    }
+
+    const delHabit = t.closest("[data-del-habit]");
+    if (delHabit) {
+      state.habits = state.habits.filter((x) => x.id !== delHabit.dataset.delHabit);
+      saveState();
+      haptic("medium");
+      return render();
+    }
+
+    const openCd = t.closest("[data-open-countdown]");
+    if (openCd) {
+      document.getElementById("cdLabel").value = (state.countdown && state.countdown.label) || "Новый год 2027";
+      document.getElementById("cdDate").value = (state.countdown && state.countdown.date) || "2027-01-01";
+      return document.getElementById("countdownModal").classList.add("open");
     }
 
     const quick = t.closest("[data-quick]");
@@ -380,11 +677,7 @@
     if (t.classList.contains("modal-backdrop")) return t.classList.remove("open");
 
     const cat = t.closest("[data-cat]");
-    if (cat) {
-      activeFilter = cat.dataset.cat;
-      haptic("light");
-      return render();
-    }
+    if (cat) { activeFilter = cat.dataset.cat; haptic("light"); return render(); }
 
     const tog = t.closest("[data-toggle]");
     if (tog) {
@@ -434,15 +727,7 @@
     }
   });
 
-  function openDepositModal() {
-    document.getElementById("depDate").value = new Date().toISOString().slice(0, 10);
-    document.getElementById("depAmount").value = "";
-    document.getElementById("depNote").value = "";
-    document.getElementById("depositModal").classList.add("open");
-    setTimeout(() => document.getElementById("depAmount").focus(), 100);
-  }
   document.getElementById("openDepositModalBtn").addEventListener("click", openDepositModal);
-  document.getElementById("openDepositModalBtn2").addEventListener("click", openDepositModal);
   document.getElementById("openGoalModalBtn").addEventListener("click", () => {
     document.getElementById("goalTitle").value = "";
     document.getElementById("goalTarget").value = "";
@@ -488,6 +773,31 @@
     render();
   });
 
+  document.getElementById("habitForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const title = document.getElementById("habitTitle").value.trim();
+    if (!title) return;
+    state.habits.push({ id: "h_" + Date.now(), title, days: [0, 0, 0, 0, 0, 0, 0] });
+    saveState();
+    haptic("success");
+    document.getElementById("habitModal").classList.remove("open");
+    showToast("Привычка добавлена");
+    render();
+  });
+
+  document.getElementById("countdownForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const label = document.getElementById("cdLabel").value.trim();
+    const date = document.getElementById("cdDate").value;
+    if (!label || !date) return;
+    state.countdown = { label, date };
+    saveState();
+    haptic("success");
+    document.getElementById("countdownModal").classList.remove("open");
+    showToast("Дата обновлена");
+    render();
+  });
+
   document.getElementById("exportBtn").addEventListener("click", () => {
     const json = JSON.stringify(state, null, 2);
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -509,7 +819,7 @@
     state = getDefaultState();
     saveState();
     document.getElementById("menuModal").classList.remove("open");
-    showToast("Загружен базовый шаблон 2027");
+    showToast("Загружен базовый шаблон");
     render();
   });
 
