@@ -64,6 +64,14 @@
   const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
   const CURRENCIES = ["$", "€", "₴", "₽", "zł", "£"];
   const CUR_CODES = { "$": "USD", "€": "EUR", "₴": "UAH", "₽": "RUB", "zł": "PLN", "£": "GBP" };
+  const QUICK_PRESETS = {
+    "$":  [10, 20, 50],
+    "€":  [10, 20, 50],
+    "£":  [10, 20, 50],
+    "zł": [50, 100, 200],
+    "₴":  [100, 500, 1000],
+    "₽":  [500, 1000, 2000],
+  };
   const RATES_KEY = "goals_2027_fx_v1";
   const DEFAULT_RATES = { USD: 1, EUR: 0.92, UAH: 41.5, RUB: 95, PLN: 4.05, GBP: 0.79 };
   let fxRates = { ...DEFAULT_RATES };
@@ -342,9 +350,9 @@
             </div>
           </div>
           <div class="quick-row">
-            <button class="ctrl-btn" data-quick="10">+10 ${cur()}</button>
-            <button class="ctrl-btn" data-quick="20">+20 ${cur()}</button>
-            <button class="ctrl-btn" data-quick="50">+50 ${cur()}</button>
+            ${(QUICK_PRESETS[cur()] || [10, 20, 50]).map((amt) =>
+              `<button class="ctrl-btn" data-quick="${amt}">+${amt.toLocaleString("ru-RU")} ${cur()}</button>`
+            ).join("")}
             <button class="ctrl-btn primary" data-open-deposit="1">Другая</button>
           </div>
           <div class="milestones">${msHtml}</div>

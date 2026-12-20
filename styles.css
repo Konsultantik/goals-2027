@@ -226,6 +226,11 @@ html, body {
   gap: 8px;
   margin-bottom: 20px;
 }
+.quick-row .ctrl-btn {
+  padding: 0 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
 
 .ctrl-btn {
   height: 40px;
