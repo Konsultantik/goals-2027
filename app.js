@@ -21,34 +21,22 @@
   const CHECK_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
 
+  // Clean universal public template for 2027 (zero personal data)
   function getDefaultState() {
     return {
-      deposits: [
-        { id: "d1", date: "2026-12-13", amount: 50, note: "Подушка, старт" },
-        { id: "d2", date: "2026-12-18", amount: 40, note: "Подушка" },
-        { id: "d3", date: "2026-12-20", amount: 150, note: "Бабушка и работа" },
-        { id: "d4", date: "2026-12-20", amount: 20, note: "Вечерняя смена" },
-      ],
+      deposits: [],
       goals: [
-        { id: "g1",  cat: "Работа и доход", title: "Обновить портфолио на Behance", current: 0, target: 5, unit: "шт.", done: false },
-        { id: "g2",  cat: "Работа и доход", title: "Первый постоянный клиент (400–550 €/мес)", current: 0, target: 450, unit: "€", step: 50, done: false },
-        { id: "g3",  cat: "Работа и доход", title: "Выйти на 1 000 €/мес и уйти из ресторана", current: 0, target: 1000, unit: "€", step: 100, done: false },
-        { id: "g4",  cat: "Работа и доход", title: "Закрепиться на 1 500–2 000 €/мес", current: 0, target: 1750, unit: "€", step: 100, done: false },
-        { id: "g5",  cat: "Работа и доход", title: "Начать делегировать рутину помощнику", done: false },
+        { id: "g1", cat: "Работа и доход", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
+        { id: "g2", cat: "Работа и доход", title: "Выйти на новый уровень дохода", done: false },
 
-        { id: "g6",  cat: "Капитал", title: "Открыть брокерский счёт", done: false },
-        { id: "g7",  cat: "Капитал", title: "Регулярно пополнять копилку (10–20% с прихода)", auto: "deposits", target: 24, unit: "раз", done: false },
-        { id: "g8",  cat: "Капитал", title: "Подушка безопасности 1 000 €", auto: "capital", target: 1000, unit: "€", done: false },
-        { id: "g9",  cat: "Капитал", title: "Следующая планка 3 000 €", auto: "capital", target: 3000, unit: "€", done: false },
-        { id: "g10", cat: "Капитал", title: "Цель года: 5 000 € в активах", auto: "capital", target: 5000, unit: "€", done: false },
+        { id: "g3", cat: "Капитал", title: "Регулярно пополнять копилку", auto: "deposits", target: 24, unit: "раз", done: false },
+        { id: "g4", cat: "Капитал", title: "Подушка безопасности 1 000 €", auto: "capital", target: 1000, unit: "€", done: false },
+        { id: "g5", cat: "Капитал", title: "Следующая планка 3 000 €", auto: "capital", target: 3000, unit: "€", done: false },
+        { id: "g6", cat: "Капитал", title: "Цель года: 5 000 € в накоплениях", auto: "capital", target: 5000, unit: "€", done: false },
 
-        { id: "g11", cat: "Быт и поездки", title: "8 февраля (22 года): поездка в Будапешт", done: false },
-        { id: "g12", cat: "Быт и поездки", title: "Переехать в свою отдельную квартиру", done: false },
-
-        { id: "g13", cat: "Личный бренд", title: "Снять первые ролики с собой в кадре", current: 0, target: 3, unit: "шт.", done: false },
-        { id: "g14", cat: "Личный бренд", title: "Выпустить 10 роликов в личный канал", current: 0, target: 10, unit: "шт.", done: false },
-
-        { id: "g15", cat: "Здоровье и режим", title: "Набрать 90 кг (зал и режим)", current: 70, target: 90, unit: "кг", done: false },
+        { id: "g7", cat: "Быт и поездки", title: "Съездить в новую страну или город", done: false },
+        { id: "g8", cat: "Личный бренд", title: "Выпустить 10 полезных постов или видео", current: 0, target: 10, unit: "шт.", done: false },
+        { id: "g9", cat: "Здоровье и режим", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
       ],
     };
   }
@@ -56,12 +44,7 @@
   function getCleanState() {
     return {
       deposits: [],
-      goals: [
-        { id: "c1", cat: "Капитал", title: "Подушка безопасности 1 000 €", auto: "capital", target: 1000, unit: "€", done: false },
-        { id: "c2", cat: "Капитал", title: "Регулярные пополнения копилки", auto: "deposits", target: 24, unit: "раз", done: false },
-        { id: "c3", cat: "Работа и доход", title: "Увеличить доход на 50%", done: false },
-        { id: "c4", cat: "Здоровье и режим", title: "Тренироваться 3 раза в неделю", done: false },
-      ],
+      goals: [],
     };
   }
 
@@ -504,7 +487,7 @@
     state = getCleanState();
     saveState();
     document.getElementById("menuModal").classList.remove("open");
-    showToast("Сброшено к чистому шаблону");
+    showToast("Все данные очищены");
     render();
   });
 
@@ -512,7 +495,7 @@
     state = getDefaultState();
     saveState();
     document.getElementById("menuModal").classList.remove("open");
-    showToast("Загружены цели 2027");
+    showToast("Загружен базовый шаблон 2027");
     render();
   });
 
