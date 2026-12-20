@@ -21,22 +21,15 @@
   const CHECK_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
 
-  // Clean universal public template for 2027 (zero personal data)
+  // Clean universal public start for 2027 (zero forced personal goals)
   function getDefaultState() {
     return {
       deposits: [],
       goals: [
         { id: "g1", cat: "Работа и доход", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
         { id: "g2", cat: "Работа и доход", title: "Выйти на новый уровень дохода", done: false },
-
-        { id: "g3", cat: "Капитал", title: "Регулярно пополнять копилку", auto: "deposits", target: 24, unit: "раз", done: false },
-        { id: "g4", cat: "Капитал", title: "Подушка безопасности 1 000 €", auto: "capital", target: 1000, unit: "€", done: false },
-        { id: "g5", cat: "Капитал", title: "Следующая планка 3 000 €", auto: "capital", target: 3000, unit: "€", done: false },
-        { id: "g6", cat: "Капитал", title: "Цель года: 5 000 € в накоплениях", auto: "capital", target: 5000, unit: "€", done: false },
-
-        { id: "g7", cat: "Быт и поездки", title: "Съездить в новую страну или город", done: false },
-        { id: "g8", cat: "Личный бренд", title: "Выпустить 10 полезных постов или видео", current: 0, target: 10, unit: "шт.", done: false },
-        { id: "g9", cat: "Здоровье и режим", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
+        { id: "g3", cat: "Быт и поездки", title: "Съездить в новую страну или город", done: false },
+        { id: "g4", cat: "Здоровье и режим", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
       ],
     };
   }
@@ -229,25 +222,34 @@
     document.getElementById("overallRing").style.strokeDashoffset = (circ * (1 - overall / 100)).toFixed(2);
 
     document.getElementById("goalsDoneStat").textContent = `${doneCount} / ${state.goals.length}`;
-    document.getElementById("depositsCountStat").textContent = `${depCount} / 24`;
+    const depGoal = state.goals.find((g) => g.auto === "deposits" && g.target);
+    document.getElementById("depositsCountStat").textContent = depGoal ? `${depCount} / ${depGoal.target}` : String(depCount);
     document.getElementById("capitalTotal").textContent = fmtEur(cap);
 
-    const ms = [
-      { label: "Подушка", target: 1000, lead: true },
-      { label: "Среднесрок", target: 3000, lead: false },
-      { label: "Цель года", target: 5000, lead: false },
-    ];
-    document.getElementById("milestonesBox").innerHTML = ms.map((m) => {
-      const p = Math.min(100, (cap / m.target) * 100);
-      return `
-        <div class="ms-item">
-          <div class="ms-top">
-            <span class="ms-name">${m.label}</span>
-            <span class="ms-num mono">${fmtEur(cap)} / ${m.target.toLocaleString("ru-RU")} € · ${Math.round(p)}%</span>
-          </div>
-          <div class="bar-track"><div class="bar-fill ${m.lead ? "lead" : ""}" style="width:${p.toFixed(1)}%"></div></div>
+    // Dynamic financial milestones driven by user's own "capital" goals (nothing hardcoded!)
+    const capGoals = state.goals
+      .filter((g) => g.auto === "capital" && g.target > 0)
+      .sort((a, b) => a.target - b.target);
+    const msBox = document.getElementById("milestonesBox");
+    if (capGoals.length > 0) {
+      msBox.innerHTML = capGoals.map((g, idx) => {
+        const p = Math.min(100, (cap / g.target) * 100);
+        return `
+          <div class="ms-item">
+            <div class="ms-top">
+              <span class="ms-name">${escapeHtml(g.title)}</span>
+              <span class="ms-num mono">${fmtEur(cap)} / ${g.target.toLocaleString("ru-RU")} € · ${Math.round(p)}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill ${idx === 0 ? "lead" : ""}" style="width:${p.toFixed(1)}%"></div></div>
+          </div>`;
+      }).join("");
+    } else {
+      msBox.innerHTML = `
+        <div class="ms-empty">
+          <span>Финансовые цели пока не заданы</span>
+          <button class="text-link" data-open-cap-goal="1">Добавить цель</button>
         </div>`;
-    }).join("");
+    }
 
     renderChart();
 
@@ -359,6 +361,16 @@
     const jumpBtn = t.closest("[data-jump]");
     if (jumpBtn) return switchTab(jumpBtn.dataset.jump);
 
+    const openCapGoal = t.closest("[data-open-cap-goal]");
+    if (openCapGoal) {
+      document.getElementById("goalTitle").value = "";
+      document.getElementById("goalCategory").value = "Капитал";
+      document.getElementById("goalTarget").value = "";
+      document.getElementById("goalUnit").value = "€";
+      document.getElementById("goalModal").classList.add("open");
+      return;
+    }
+
     const quick = t.closest("[data-quick]");
     if (quick) return addDeposit(Number(quick.dataset.quick), "Быстрое пополнение");
 
@@ -458,13 +470,15 @@
     const tgt = Number(document.getElementById("goalTarget").value || 0);
     const unit = document.getElementById("goalUnit").value.trim();
     if (!title) return;
+    const isAutoCapital = cat === "Капитал" && tgt > 0 && (unit === "€" || unit === "");
     state.goals.push({
       id: "g_" + Date.now(),
       cat,
       title,
+      auto: isAutoCapital ? "capital" : undefined,
       current: 0,
       target: tgt > 0 ? tgt : undefined,
-      unit: tgt > 0 ? (unit || "раз") : undefined,
+      unit: tgt > 0 ? (isAutoCapital ? "€" : (unit || "раз")) : undefined,
       done: false,
     });
     saveState();

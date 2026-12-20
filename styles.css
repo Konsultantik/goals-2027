@@ -275,6 +275,17 @@ html, body {
 }
 .ms-name { color: var(--text-secondary); }
 .ms-num { color: var(--text-muted); }
+.ms-empty {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-ctrl);
+  border: 1px dashed var(--border-strong);
+  font-size: 13px;
+  color: var(--text-muted);
+}
 
 .bar-track {
   height: 4px;
