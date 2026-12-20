@@ -20,6 +20,7 @@
 
   const CHECK_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>`;
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
+  const EDIT_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.4a1.4 1.4 0 0 1 2 2L5.6 12l-2.8.8.8-2.8 7.6-7.6Z"/></svg>`;
   const PLUS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
 
   const WIDGET_CATALOG = [
@@ -151,6 +152,7 @@
 
   let state = getDefaultState();
   let activeFilter = "Все";
+  let editingGoalId = null;
 
   function normalizeState(s) {
     const base = getDefaultState();
@@ -601,7 +603,10 @@
                   </div>` : ""}
               </div>` : ""}
           </div>
-          <button class="del-btn" data-del-goal="${g.id}" aria-label="Удалить">${CLOSE_SVG}</button>
+          <div class="goal-actions">
+            <button class="edit-btn" data-edit-goal="${g.id}" aria-label="Редактировать" title="Редактировать">${EDIT_SVG}</button>
+            <button class="del-btn" data-del-goal="${g.id}" aria-label="Удалить" title="Удалить">${CLOSE_SVG}</button>
+          </div>
         </div>`;
     };
 
@@ -758,11 +763,30 @@
 
     const openCapGoal = t.closest("[data-open-cap-goal]");
     if (openCapGoal) {
+      editingGoalId = null;
+      document.getElementById("goalModalTitle").textContent = "Новая цель";
       document.getElementById("goalTitle").value = "";
       document.getElementById("goalCategory").value = "Капитал";
       document.getElementById("goalTarget").value = "";
       document.getElementById("goalUnit").value = cur();
       return document.getElementById("goalModal").classList.add("open");
+    }
+
+    const editG = t.closest("[data-edit-goal]");
+    if (editG) {
+      const g = state.goals.find((x) => x.id === editG.dataset.editGoal);
+      if (g) {
+        editingGoalId = g.id;
+        document.getElementById("goalModalTitle").textContent = "Редактировать цель";
+        document.getElementById("goalTitle").value = g.title || "";
+        document.getElementById("goalCategory").value = g.cat || "Работа и доход";
+        document.getElementById("goalTarget").value = g.target ? String(g.target) : "";
+        document.getElementById("goalUnit").value = g.unit || "";
+        document.getElementById("goalModal").classList.add("open");
+        haptic("light");
+        setTimeout(() => document.getElementById("goalTitle").focus(), 100);
+      }
+      return;
     }
 
     const openHabit = t.closest("[data-open-habit]");
@@ -862,6 +886,8 @@
 
   document.getElementById("openDepositModalBtn").addEventListener("click", openDepositModal);
   document.getElementById("openGoalModalBtn").addEventListener("click", () => {
+    editingGoalId = null;
+    document.getElementById("goalModalTitle").textContent = "Новая цель";
     document.getElementById("goalTitle").value = "";
     document.getElementById("goalTarget").value = "";
     document.getElementById("goalUnit").value = "";
@@ -904,6 +930,33 @@
     const unit = document.getElementById("goalUnit").value.trim();
     if (!title) return;
     const isAutoCapital = cat === "Капитал" && tgt > 0 && (CURRENCIES.includes(unit) || unit === "");
+
+    if (editingGoalId) {
+      const g = state.goals.find((x) => x.id === editingGoalId);
+      if (g) {
+        g.title = title;
+        g.cat = cat;
+        g.auto = isAutoCapital ? "capital" : undefined;
+        if (tgt > 0) {
+          const prevCur = Number(g.current || 0);
+          g.current = Math.min(tgt, Math.max(0, g.done && !g.target ? tgt : prevCur));
+          g.target = tgt;
+          g.unit = isAutoCapital ? cur() : (unit || "раз");
+          if (!isAutoCapital) g.done = g.current >= tgt;
+        } else {
+          g.target = undefined;
+          g.unit = undefined;
+          g.current = 0;
+        }
+      }
+      editingGoalId = null;
+      saveState();
+      haptic("success");
+      document.getElementById("goalModal").classList.remove("open");
+      showToast("Цель обновлена");
+      return render();
+    }
+
     state.goals.push({
       id: "g_" + Date.now(),
       cat,
