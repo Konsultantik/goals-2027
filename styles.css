@@ -532,9 +532,17 @@ html, body {
 .step-btn:hover { color: var(--text); border-color: var(--border-strong); }
 .step-btn:active { transform: scale(0.95); }
 
+.goal-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.edit-btn,
 .del-btn {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: var(--r-sm);
   border: none;
   background: transparent;
@@ -543,9 +551,10 @@ html, body {
   place-items: center;
   flex-shrink: 0;
   cursor: pointer;
-  opacity: 0.65;
+  opacity: 0.6;
   transition: color 140ms var(--ease), opacity 140ms var(--ease);
 }
+.edit-btn:hover { color: var(--text); opacity: 1; }
 .del-btn:hover { color: var(--danger); opacity: 1; }
 
 /* DEPOSIT LOG */
