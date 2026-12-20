@@ -62,10 +62,12 @@
   ];
 
   const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+  const CURRENCIES = ["$", "€", "₴", "₽", "zł", "£"];
 
   // Clean public start: empty widget slots so every user builds their own dashboard
   function getDefaultState() {
     return {
+      currency: "$",
       widgets: [],
       deposits: [],
       goals: [
@@ -83,6 +85,7 @@
 
   function getCleanState() {
     return {
+      currency: "$",
       widgets: [],
       deposits: [],
       goals: [],
@@ -97,6 +100,7 @@
   function normalizeState(s) {
     const base = getDefaultState();
     return {
+      currency: CURRENCIES.includes(s.currency) ? s.currency : "$",
       widgets: Array.isArray(s.widgets) ? s.widgets : [],
       deposits: Array.isArray(s.deposits) ? s.deposits : [],
       goals: Array.isArray(s.goals) ? s.goals : base.goals,
@@ -134,8 +138,12 @@
     return Math.round(state.deposits.reduce((s, d) => s + Number(d.amount || 0), 0) * 100) / 100;
   }
 
+  function cur() {
+    return state.currency || "$";
+  }
+
   function fmtEur(n) {
-    return Math.round(Number(n || 0)).toLocaleString("ru-RU") + " €";
+    return Math.round(Number(n || 0)).toLocaleString("ru-RU") + " " + cur();
   }
 
   function fmtDateRu(iso) {
@@ -190,7 +198,7 @@
   function buildChartSvg() {
     const sorted = [...state.deposits].sort((a, b) => a.date.localeCompare(b.date));
     if (sorted.length === 0) {
-      return { delta: "+0 €", html: `<div class="empty-state">Добавьте первое пополнение, чтобы увидеть график</div>` };
+      return { delta: "+0 " + cur(), html: `<div class="empty-state">Добавьте первое пополнение, чтобы увидеть график</div>` };
     }
     const byDate = {};
     sorted.forEach((d) => { byDate[d.date] = (byDate[d.date] || 0) + Number(d.amount || 0); });
@@ -261,7 +269,7 @@
               <div class="ms-item">
                 <div class="ms-top">
                   <span class="ms-name">${escapeHtml(g.title)}</span>
-                  <span class="ms-num mono">${fmtEur(cap)} / ${g.target.toLocaleString("ru-RU")} € · ${Math.round(p)}%</span>
+                  <span class="ms-num mono">${fmtEur(cap)} / ${fmtEur(g.target)} · ${Math.round(p)}%</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill ${idx === 0 ? "lead" : ""}" style="width:${p.toFixed(1)}%"></div></div>
               </div>`;
@@ -287,9 +295,9 @@
             </div>
           </div>
           <div class="quick-row">
-            <button class="ctrl-btn" data-quick="10">+10 €</button>
-            <button class="ctrl-btn" data-quick="20">+20 €</button>
-            <button class="ctrl-btn" data-quick="50">+50 €</button>
+            <button class="ctrl-btn" data-quick="10">+10 ${cur()}</button>
+            <button class="ctrl-btn" data-quick="20">+20 ${cur()}</button>
+            <button class="ctrl-btn" data-quick="50">+50 ${cur()}</button>
             <button class="ctrl-btn primary" data-open-deposit="1">Другая</button>
           </div>
           <div class="milestones">${msHtml}</div>
@@ -513,7 +521,7 @@
               ${g.target ? `
                 <div class="bar-track" style="margin-top:8px"><div class="bar-fill ${pct >= 100 ? "lead" : ""}" style="width:${pct}%"></div></div>
                 <div class="goal-meta">
-                  <span class="goal-prog-txt mono">${g.auto === "capital" ? fmtEur(pr.cur) : Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""} · ${pct}%</span>
+                  <span class="goal-prog-txt mono">${g.auto === "capital" ? `${fmtEur(pr.cur)} / ${fmtEur(pr.tgt)}` : `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}`} · ${pct}%</span>
                   ${hasStepper ? `
                     <div class="stepper">
                       <button class="step-btn" data-step="${g.id}" data-dir="-1" aria-label="Уменьшить">−</button>
@@ -528,6 +536,15 @@
     }).join("") || `<div class="empty-state">Пока нет целей — нажмите «Добавить»</div>`;
 
     // Deposits tab
+    const curPicker = document.getElementById("currencyPicker");
+    if (curPicker) {
+      curPicker.innerHTML = CURRENCIES.map((c) =>
+        `<button class="cur-btn ${c === cur() ? "active" : ""}" data-currency="${c}">${c}</button>`
+      ).join("");
+    }
+    const amtLbl = document.getElementById("depAmountLabel");
+    if (amtLbl) amtLbl.textContent = `Сумма, ${cur()}`;
+
     const avg = depCount ? cap / depCount : 0;
     document.getElementById("logCountVal").textContent = String(depCount);
     document.getElementById("logAvgVal").textContent = fmtEur(avg);
@@ -623,12 +640,21 @@
     const openDep = t.closest("[data-open-deposit]");
     if (openDep) return openDepositModal();
 
+    const curBtn = t.closest("[data-currency]");
+    if (curBtn) {
+      state.currency = curBtn.dataset.currency;
+      saveState();
+      haptic("light");
+      showToast(`Валюта: ${state.currency}`);
+      return render();
+    }
+
     const openCapGoal = t.closest("[data-open-cap-goal]");
     if (openCapGoal) {
       document.getElementById("goalTitle").value = "";
       document.getElementById("goalCategory").value = "Капитал";
       document.getElementById("goalTarget").value = "";
-      document.getElementById("goalUnit").value = "€";
+      document.getElementById("goalUnit").value = cur();
       return document.getElementById("goalModal").classList.add("open");
     }
 
@@ -755,7 +781,7 @@
     const tgt = Number(document.getElementById("goalTarget").value || 0);
     const unit = document.getElementById("goalUnit").value.trim();
     if (!title) return;
-    const isAutoCapital = cat === "Капитал" && tgt > 0 && (unit === "€" || unit === "");
+    const isAutoCapital = cat === "Капитал" && tgt > 0 && (CURRENCIES.includes(unit) || unit === "");
     state.goals.push({
       id: "g_" + Date.now(),
       cat,
@@ -763,7 +789,7 @@
       auto: isAutoCapital ? "capital" : undefined,
       current: 0,
       target: tgt > 0 ? tgt : undefined,
-      unit: tgt > 0 ? (isAutoCapital ? "€" : (unit || "раз")) : undefined,
+      unit: tgt > 0 ? (isAutoCapital ? cur() : (unit || "раз")) : undefined,
       done: false,
     });
     saveState();

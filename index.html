@@ -62,6 +62,7 @@
         <h2 class="page-title">Копилка</h2>
         <button class="ctrl-btn primary sm" id="openDepositModalBtn">Пополнить</button>
       </div>
+      <div class="currency-row" id="currencyPicker" aria-label="Валюта"></div>
       <section class="stat-strip">
         <div class="stat-cell">
           <div class="stat-label">Записей</div>
@@ -69,11 +70,11 @@
         </div>
         <div class="stat-cell">
           <div class="stat-label">Средний шаг</div>
-          <div class="stat-figure mono" id="logAvgVal">0 €</div>
+          <div class="stat-figure mono" id="logAvgVal">0 $</div>
         </div>
         <div class="stat-cell">
           <div class="stat-label">Итого</div>
-          <div class="stat-figure mono positive" id="logSumVal">0 €</div>
+          <div class="stat-figure mono positive" id="logSumVal">0 $</div>
         </div>
       </section>
       <div id="depositsList" class="list-stack"></div>
@@ -129,7 +130,7 @@
       </div>
       <form id="depositForm" class="form">
         <label>
-          <span>Сумма, €</span>
+          <span id="depAmountLabel">Сумма, $</span>
           <input type="number" id="depAmount" min="1" step="0.5" placeholder="20" required />
         </label>
         <label>
