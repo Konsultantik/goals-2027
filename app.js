@@ -317,6 +317,8 @@
 
     if (id === "capital") {
       const capGoals = state.goals.filter((g) => g.auto === "capital" && g.target > 0).sort((a, b) => a.target - b.target);
+      const topCapTarget = capGoals.length ? capGoals[capGoals.length - 1].target : 0;
+      const capRingPct = topCapTarget > 0 ? Math.min(100, (cap / topCapTarget) * 100) : 0;
       const msHtml = capGoals.length
         ? capGoals.map((g, idx) => {
             const p = Math.min(100, (cap / g.target) * 100);
@@ -339,12 +341,12 @@
               <div class="capital-figure mono">${fmtEur(cap)}</div>
             </div>
             <div class="widget-actions">
-              <div class="ring-compact">
+              <div class="ring-compact" aria-label="Прогресс финансовых целей">
                 <svg class="progress-ring" viewBox="0 0 64 64">
                   <circle class="ring-bg" cx="32" cy="32" r="26" />
-                  <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - overall / 100)).toFixed(2)}" />
+                  <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - capRingPct / 100)).toFixed(2)}" />
                 </svg>
-                <span class="ring-dot mono">${Math.round(overall)}%</span>
+                <span class="ring-dot mono">${Math.round(capRingPct)}%</span>
               </div>
               ${removeBtn}
             </div>
