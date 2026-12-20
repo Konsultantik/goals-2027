@@ -63,6 +63,53 @@
 
   const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
   const CURRENCIES = ["$", "€", "₴", "₽", "zł", "£"];
+  const CUR_CODES = { "$": "USD", "€": "EUR", "₴": "UAH", "₽": "RUB", "zł": "PLN", "£": "GBP" };
+  const RATES_KEY = "goals_2027_fx_v1";
+  const DEFAULT_RATES = { USD: 1, EUR: 0.92, UAH: 41.5, RUB: 95, PLN: 4.05, GBP: 0.79 };
+  let fxRates = { ...DEFAULT_RATES };
+  let fxUpdatedAt = 0;
+
+  function loadFxRates() {
+    try {
+      const cached = JSON.parse(localStorage.getItem(RATES_KEY) || "null");
+      if (cached && cached.rates && cached.ts) {
+        fxRates = { ...DEFAULT_RATES, ...cached.rates };
+        fxUpdatedAt = cached.ts;
+      }
+    } catch (_) {}
+    // Refresh once every 24h from free CORS endpoint (no key, no server)
+    if (Date.now() - fxUpdatedAt > 86400000) {
+      fetch("https://open.er-api.com/v6/latest/USD")
+        .then((r) => r.json())
+        .then((data) => {
+          if (data && data.result === "success" && data.rates) {
+            const picked = {};
+            Object.values(CUR_CODES).forEach((code) => {
+              if (data.rates[code]) picked[code] = data.rates[code];
+            });
+            fxRates = { ...DEFAULT_RATES, ...picked };
+            fxUpdatedAt = Date.now();
+            try { localStorage.setItem(RATES_KEY, JSON.stringify({ rates: fxRates, ts: fxUpdatedAt })); } catch (_) {}
+            render();
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  function convertAmount(amount, fromSym, toSym) {
+    const val = Number(amount || 0);
+    if (!fromSym || fromSym === toSym) return val;
+    const fCode = CUR_CODES[fromSym] || "USD";
+    const tCode = CUR_CODES[toSym] || "USD";
+    const inUsd = val / (fxRates[fCode] || 1);
+    return inUsd * (fxRates[tCode] || 1);
+  }
+
+  function depositAmountInMain(d) {
+    const origCur = d.currency || cur();
+    return convertAmount(d.amount, origCur, cur());
+  }
 
   // Clean public start: empty widget slots so every user builds their own dashboard
   function getDefaultState() {
@@ -135,7 +182,7 @@
   }
 
   function getCapital() {
-    return Math.round(state.deposits.reduce((s, d) => s + Number(d.amount || 0), 0) * 100) / 100;
+    return Math.round(state.deposits.reduce((s, d) => s + depositAmountInMain(d), 0) * 100) / 100;
   }
 
   function cur() {
@@ -201,7 +248,7 @@
       return { delta: "+0 " + cur(), html: `<div class="empty-state">Добавьте первое пополнение, чтобы увидеть график</div>` };
     }
     const byDate = {};
-    sorted.forEach((d) => { byDate[d.date] = (byDate[d.date] || 0) + Number(d.amount || 0); });
+    sorted.forEach((d) => { byDate[d.date] = (byDate[d.date] || 0) + depositAmountInMain(d); });
     const dates = Object.keys(byDate).sort();
     let acc = 0;
     const pts = dates.map((dt) => { acc += byDate[dt]; return { date: dt, value: Math.round(acc) }; });
@@ -461,6 +508,16 @@
     const depCount = state.deposits.length;
 
     document.getElementById("storageInfoText").textContent = hasCloud ? "Telegram CloudStorage" : "localStorage";
+    const ratesInfo = document.getElementById("ratesInfoText");
+    if (ratesInfo) {
+      ratesInfo.textContent = fxUpdatedAt
+        ? "Обновлены " + new Date(fxUpdatedAt).toLocaleDateString("ru-RU")
+        : "Базовый курс";
+    }
+    const selMain = document.getElementById("currencySelect");
+    const selSet = document.getElementById("settingsCurrencySelect");
+    if (selMain) selMain.value = cur();
+    if (selSet) selSet.value = cur();
 
     let pctSum = 0, doneCount = 0;
     state.goals.forEach((g) => {
@@ -536,15 +593,6 @@
     }).join("") || `<div class="empty-state">Пока нет целей — нажмите «Добавить»</div>`;
 
     // Deposits tab
-    const curPicker = document.getElementById("currencyPicker");
-    if (curPicker) {
-      curPicker.innerHTML = CURRENCIES.map((c) =>
-        `<button class="cur-btn ${c === cur() ? "active" : ""}" data-currency="${c}">${c}</button>`
-      ).join("");
-    }
-    const amtLbl = document.getElementById("depAmountLabel");
-    if (amtLbl) amtLbl.textContent = `Сумма, ${cur()}`;
-
     const avg = depCount ? cap / depCount : 0;
     document.getElementById("logCountVal").textContent = String(depCount);
     document.getElementById("logAvgVal").textContent = fmtEur(avg);
@@ -552,39 +600,63 @@
 
     const rev = [...state.deposits].sort((a, b) => b.date.localeCompare(a.date));
     document.getElementById("depositsList").innerHTML = rev.length
-      ? rev.map((d) => `
-        <div class="dep-row">
-          <div>
-            <div class="dep-note">${escapeHtml(d.note || "Пополнение")}</div>
-            <div class="dep-date mono">${fmtDateRu(d.date)}</div>
-          </div>
-          <div class="dep-right">
-            <span class="dep-amt mono">+${fmtEur(d.amount)}</span>
-            <button class="del-btn" data-del-dep="${d.id}" aria-label="Удалить">${CLOSE_SVG}</button>
-          </div>
-        </div>`).join("")
+      ? rev.map((d) => {
+          const origCur = d.currency || cur();
+          const inMain = depositAmountInMain(d);
+          const origTag = origCur !== cur()
+            ? `<span class="dep-orig mono">(${Math.round(d.amount).toLocaleString("ru-RU")} ${origCur})</span>`
+            : "";
+          return `
+            <div class="dep-row">
+              <div>
+                <div class="dep-note">${escapeHtml(d.note || "Пополнение")}${origTag}</div>
+                <div class="dep-date mono">${fmtDateRu(d.date)}</div>
+              </div>
+              <div class="dep-right">
+                <span class="dep-amt mono">+${fmtEur(inMain)}</span>
+                <button class="del-btn" data-del-dep="${d.id}" aria-label="Удалить">${CLOSE_SVG}</button>
+              </div>
+            </div>`;
+        }).join("")
       : `<div class="empty-state">Журнал пополнений пуст</div>`;
   }
 
-  function addDeposit(amount, note, dateIso) {
+  function addDeposit(amount, note, dateIso, depCur) {
     const num = Number(amount);
     if (!num || num <= 0) return;
+    const origCur = depCur && CURRENCIES.includes(depCur) ? depCur : cur();
     state.deposits.push({
       id: "d_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6),
       date: dateIso || new Date().toISOString().slice(0, 10),
       amount: num,
+      currency: origCur,
       note: (note || "Пополнение").trim(),
     });
     saveState();
     haptic("success");
-    showToast(`Добавлено ${fmtEur(num)}`);
+    const convTxt = origCur !== cur() ? ` (≈ ${fmtEur(convertAmount(num, origCur, cur()))})` : "";
+    showToast(`Добавлено ${num.toLocaleString("ru-RU")} ${origCur}${convTxt}`);
     render();
+  }
+
+  function updateConvPreview() {
+    const el = document.getElementById("depConvPreview");
+    const amt = Number(document.getElementById("depAmount").value || 0);
+    const dc = document.getElementById("depCurrency").value;
+    if (!el) return;
+    if (amt > 0 && dc !== cur()) {
+      el.textContent = `≈ ${fmtEur(convertAmount(amt, dc, cur()))} по курсу дня`;
+    } else {
+      el.textContent = "";
+    }
   }
 
   function openDepositModal() {
     document.getElementById("depDate").value = new Date().toISOString().slice(0, 10);
     document.getElementById("depAmount").value = "";
+    document.getElementById("depCurrency").value = cur();
     document.getElementById("depNote").value = "";
+    updateConvPreview();
     document.getElementById("depositModal").classList.add("open");
     setTimeout(() => document.getElementById("depAmount").focus(), 100);
   }
@@ -769,10 +841,25 @@
     addDeposit(
       document.getElementById("depAmount").value,
       document.getElementById("depNote").value,
-      document.getElementById("depDate").value
+      document.getElementById("depDate").value,
+      document.getElementById("depCurrency").value
     );
     document.getElementById("depositModal").classList.remove("open");
   });
+
+  document.getElementById("depAmount").addEventListener("input", updateConvPreview);
+  document.getElementById("depCurrency").addEventListener("change", updateConvPreview);
+
+  function setMainCurrency(next) {
+    if (!CURRENCIES.includes(next)) return;
+    state.currency = next;
+    saveState();
+    haptic("light");
+    showToast(`Валюта: ${next}`);
+    render();
+  }
+  document.getElementById("currencySelect").addEventListener("change", (e) => setMainCurrency(e.target.value));
+  document.getElementById("settingsCurrencySelect").addEventListener("change", (e) => setMainCurrency(e.target.value));
 
   document.getElementById("goalForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -849,5 +936,6 @@
     render();
   });
 
+  loadFxRates();
   loadState(render);
 })();

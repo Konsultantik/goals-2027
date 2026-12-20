@@ -875,32 +875,64 @@ html, body {
   gap: 12px;
 }
 
-/* CURRENCY PICKER */
-.currency-row {
+/* COMPACT CURRENCY DROPDOWN */
+.title-with-cur {
   display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  align-items: center;
+  gap: 10px;
 }
-.currency-row::-webkit-scrollbar { display: none; }
-.cur-btn {
-  min-width: 44px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--r-ctrl);
+.cur-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.cur-select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--text-secondary);
-  font-family: "IBM Plex Mono", monospace;
+  color: var(--text);
   font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  outline: none;
+  transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
 }
-.cur-btn:hover { color: var(--text); border-color: var(--border-strong); }
-.cur-btn.active {
+.cur-select:hover { background: var(--raised); border-color: var(--border-strong); }
+.cur-select:focus { border-color: var(--accent); }
+.cur-chev {
+  position: absolute;
+  right: 8px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.amount-cur-row {
+  display: grid;
+  grid-template-columns: 1fr 78px;
+  gap: 8px;
+}
+.dep-cur-select {
+  height: 44px;
+  border-radius: var(--r-ctrl);
+  border: 1px solid var(--border);
   background: var(--raised);
   color: var(--text);
-  border-color: var(--border-strong);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 0 10px;
+  font-size: 14px;
+  outline: none;
+}
+.dep-cur-select:focus { border-color: var(--accent); }
+.conv-preview {
+  font-size: 12px;
+  color: var(--accent);
+  min-height: 16px;
+}
+.dep-orig {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 6px;
 }
