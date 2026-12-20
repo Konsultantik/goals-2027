@@ -572,35 +572,60 @@
     ).join("");
 
     const filtered = activeFilter === "Все" ? state.goals : state.goals.filter((g) => g.cat === activeFilter);
-    const grouped = {};
-    filtered.forEach((g) => { (grouped[g.cat] = grouped[g.cat] || []).push(g); });
+    const activeGoals = [];
+    const doneGoals = [];
+    filtered.forEach((g) => {
+      if (goalProgress(g, cap, depCount).done) doneGoals.push(g);
+      else activeGoals.push(g);
+    });
 
-    document.getElementById("goalsContainer").innerHTML = Object.keys(grouped).map((cat) => {
-      const items = grouped[cat].map((g) => {
-        const pr = goalProgress(g, cap, depCount);
-        const hasStepper = !g.auto && g.target && g.target > 0;
-        const pct = Math.round(pr.pct * 100);
-        return `
-          <div class="goal-row ${pr.done ? "done" : ""}">
-            <button class="check-btn" data-toggle="${g.id}" ${g.auto ? "disabled" : ""} aria-label="Отметить">${pr.done ? CHECK_SVG : ""}</button>
-            <div class="goal-body">
-              <div class="goal-title">${escapeHtml(g.title)}</div>
-              ${g.target ? `
-                <div class="bar-track" style="margin-top:8px"><div class="bar-fill ${pct >= 100 ? "lead" : ""}" style="width:${pct}%"></div></div>
-                <div class="goal-meta">
-                  <span class="goal-prog-txt mono">${g.auto === "capital" ? `${fmtEur(pr.cur)} / ${fmtEur(pr.tgt)}` : `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}`} · ${pct}%</span>
-                  ${hasStepper ? `
-                    <div class="stepper">
-                      <button class="step-btn" data-step="${g.id}" data-dir="-1" aria-label="Уменьшить">−</button>
-                      <button class="step-btn" data-step="${g.id}" data-dir="1" aria-label="Увеличить">+</button>
-                    </div>` : ""}
-                </div>` : ""}
-            </div>
-            <button class="del-btn" data-del-goal="${g.id}" aria-label="Удалить">${CLOSE_SVG}</button>
-          </div>`;
-      }).join("");
+    const renderGoalRow = (g, isDoneSection) => {
+      const pr = goalProgress(g, cap, depCount);
+      const hasStepper = !g.auto && g.target && g.target > 0;
+      const pct = Math.round(pr.pct * 100);
+      const showCatTag = isDoneSection && activeFilter === "Все";
+      return `
+        <div class="goal-row ${pr.done ? "done" : ""} ${isDoneSection ? "done-muted" : ""}">
+          <button class="check-btn" data-toggle="${g.id}" ${g.auto ? "disabled" : ""} aria-label="Отметить">${pr.done ? CHECK_SVG : ""}</button>
+          <div class="goal-body">
+            <div class="goal-title">${escapeHtml(g.title)}</div>
+            ${showCatTag ? `<div class="goal-cat-tag">${escapeHtml(g.cat)}</div>` : ""}
+            ${g.target ? `
+              <div class="bar-track" style="margin-top:8px"><div class="bar-fill ${!isDoneSection && pct >= 100 ? "lead" : ""}" style="width:${pct}%"></div></div>
+              <div class="goal-meta">
+                <span class="goal-prog-txt mono">${g.auto === "capital" ? `${fmtEur(pr.cur)} / ${fmtEur(pr.tgt)}` : `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}`} · ${pct}%</span>
+                ${hasStepper ? `
+                  <div class="stepper">
+                    <button class="step-btn" data-step="${g.id}" data-dir="-1" aria-label="Уменьшить">−</button>
+                    <button class="step-btn" data-step="${g.id}" data-dir="1" aria-label="Увеличить">+</button>
+                  </div>` : ""}
+              </div>` : ""}
+          </div>
+          <button class="del-btn" data-del-goal="${g.id}" aria-label="Удалить">${CLOSE_SVG}</button>
+        </div>`;
+    };
+
+    const grouped = {};
+    activeGoals.forEach((g) => { (grouped[g.cat] = grouped[g.cat] || []).push(g); });
+
+    const activeHtml = Object.keys(grouped).map((cat) => {
+      const items = grouped[cat].map((g) => renderGoalRow(g, false)).join("");
       return `<div class="cat-label">${escapeHtml(cat)}</div>${items}`;
-    }).join("") || `<div class="empty-state">Пока нет целей — нажмите «Добавить»</div>`;
+    }).join("");
+
+    const doneHtml = doneGoals.length
+      ? `<div class="done-section">
+          <div class="done-section-head">
+            <span class="done-section-title">Выполненные</span>
+            <span class="done-count mono">${doneGoals.length}</span>
+          </div>
+          <div class="done-list">${doneGoals.map((g) => renderGoalRow(g, true)).join("")}</div>
+        </div>`
+      : "";
+
+    document.getElementById("goalsContainer").innerHTML = (activeHtml || doneHtml)
+      ? `${activeHtml}${doneHtml}`
+      : `<div class="empty-state">Пока нет целей — нажмите «Добавить»</div>`;
 
     // Deposits tab
     const avg = depCount ? cap / depCount : 0;
