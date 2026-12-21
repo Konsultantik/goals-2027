@@ -198,12 +198,23 @@
     const customInput = document.getElementById("goalCategoryCustom");
     if (!sel) return;
     const cats = getAllCategories();
-    sel.innerHTML = cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")
+    sel.innerHTML = cats.map((c) => {
+      const label = c === "Финансы" ? "Финансы (авто-привязка к копилке)" : c;
+      return `<option value="${escapeHtml(c)}">${escapeHtml(label)}</option>`;
+    }).join("")
       + `<option value="__custom__">+ Своя категория...</option>`;
     if (selected && cats.includes(selected)) sel.value = selected;
     else if (cats.length) sel.value = cats[0];
     if (customWrap) customWrap.style.display = "none";
     if (customInput) customInput.value = "";
+    updateCategoryHint();
+  }
+
+  function updateCategoryHint() {
+    const sel = document.getElementById("goalCategory");
+    const hint = document.getElementById("catHint");
+    if (!sel || !hint) return;
+    hint.style.display = CAPITAL_CATS.includes(sel.value) ? "block" : "none";
   }
 
   function loadState(cb) {
@@ -952,6 +963,7 @@
     const inp = document.getElementById("goalCategoryCustom");
     if (wrap) wrap.style.display = isCustom ? "flex" : "none";
     if (isCustom && inp) setTimeout(() => inp.focus(), 50);
+    updateCategoryHint();
   });
   document.getElementById("menuBtn").addEventListener("click", () => {
     document.getElementById("menuModal").classList.add("open");
