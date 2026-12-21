@@ -1000,6 +1000,11 @@ html, body {
   color: var(--accent);
   min-height: 16px;
 }
+.field-hint {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-muted);
+}
 .dep-orig {
   font-size: 11px;
   color: var(--text-muted);
