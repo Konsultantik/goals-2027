@@ -63,6 +63,8 @@
   ];
 
   const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+  const DEFAULT_CATEGORIES = ["Работа", "Финансы", "Жизнь", "Проекты", "Здоровье", "Развитие"];
+  const CAPITAL_CATS = ["Финансы", "Капитал"];
   const CURRENCIES = ["$", "€", "₴", "₽", "zł", "£"];
   const CUR_CODES = { "$": "USD", "€": "EUR", "₴": "UAH", "₽": "RUB", "zł": "PLN", "£": "GBP" };
   const QUICK_PRESETS = {
@@ -164,6 +166,7 @@
     return {
       currency: "$",
       widgets: [],
+      categories: [...DEFAULT_CATEGORIES],
       deposits: [],
       goals: [],
       habits: [],
@@ -177,14 +180,41 @@
 
   function normalizeState(s) {
     const base = getDefaultState();
+    const goals = Array.isArray(s.goals) ? s.goals : base.goals;
+    const rawCats = Array.isArray(s.categories) && s.categories.length ? s.categories : DEFAULT_CATEGORIES;
+    const cats = Array.from(new Set([
+      ...rawCats.map((c) => String(c || "").trim()).filter(Boolean),
+      ...goals.map((g) => String(g.cat || "").trim()).filter(Boolean),
+    ]));
     return {
       currency: CURRENCIES.includes(s.currency) ? s.currency : "$",
       widgets: Array.isArray(s.widgets) ? s.widgets : [],
+      categories: cats.length ? cats : [...DEFAULT_CATEGORIES],
       deposits: Array.isArray(s.deposits) ? s.deposits : [],
-      goals: Array.isArray(s.goals) ? s.goals : base.goals,
+      goals,
       habits: Array.isArray(s.habits) ? s.habits : base.habits,
       countdown: s.countdown && s.countdown.date ? s.countdown : base.countdown,
     };
+  }
+
+  function getAllCategories() {
+    const fromState = Array.isArray(state.categories) ? state.categories : DEFAULT_CATEGORIES;
+    const fromGoals = state.goals.map((g) => g.cat).filter(Boolean);
+    return Array.from(new Set([...fromState, ...fromGoals]));
+  }
+
+  function populateCategorySelect(selected) {
+    const sel = document.getElementById("goalCategory");
+    const customWrap = document.getElementById("customCategoryWrap");
+    const customInput = document.getElementById("goalCategoryCustom");
+    if (!sel) return;
+    const cats = getAllCategories();
+    sel.innerHTML = cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("")
+      + `<option value="__custom__">+ Своя категория...</option>`;
+    if (selected && cats.includes(selected)) sel.value = selected;
+    else if (cats.length) sel.value = cats[0];
+    if (customWrap) customWrap.style.display = "none";
+    if (customInput) customInput.value = "";
   }
 
   function loadState(cb) {
@@ -659,7 +689,17 @@
     document.getElementById("logAvgVal").textContent = fmtEur(avg);
     document.getElementById("logSumVal").textContent = fmtEur(cap);
 
-    const rev = [...state.deposits].sort((a, b) => b.date.localeCompare(a.date));
+    const rev = state.deposits
+      .map((d, idx) => ({ d, idx }))
+      .sort((a, b) => {
+        const dateCmp = b.d.date.localeCompare(a.d.date);
+        if (dateCmp !== 0) return dateCmp;
+        const tsA = Number(a.d.createdAt || 0);
+        const tsB = Number(b.d.createdAt || 0);
+        if (tsA !== tsB) return tsB - tsA;
+        return b.idx - a.idx;
+      })
+      .map((x) => x.d);
     document.getElementById("depositsList").innerHTML = rev.length
       ? rev.map((d) => {
           const origCur = d.currency || cur();
@@ -692,6 +732,7 @@
       amount: num,
       currency: origCur,
       note: (note || "Пополнение").trim(),
+      createdAt: Date.now(),
     });
     saveState();
     haptic("success");
@@ -787,7 +828,7 @@
       editingGoalId = null;
       document.getElementById("goalModalTitle").textContent = "Новая цель";
       document.getElementById("goalTitle").value = "";
-      document.getElementById("goalCategory").value = "Капитал";
+      populateCategorySelect("Финансы");
       document.getElementById("goalTarget").value = "";
       document.getElementById("goalUnit").value = cur();
       return document.getElementById("goalModal").classList.add("open");
@@ -800,7 +841,7 @@
         editingGoalId = g.id;
         document.getElementById("goalModalTitle").textContent = "Редактировать цель";
         document.getElementById("goalTitle").value = g.title || "";
-        document.getElementById("goalCategory").value = g.cat || "Работа и доход";
+        populateCategorySelect(g.cat || getAllCategories()[0]);
         document.getElementById("goalTarget").value = g.target ? String(g.target) : "";
         document.getElementById("goalUnit").value = g.unit || "";
         document.getElementById("goalModal").classList.add("open");
@@ -910,9 +951,18 @@
     editingGoalId = null;
     document.getElementById("goalModalTitle").textContent = "Новая цель";
     document.getElementById("goalTitle").value = "";
+    populateCategorySelect(activeFilter !== "Все" ? activeFilter : getAllCategories()[0]);
     document.getElementById("goalTarget").value = "";
     document.getElementById("goalUnit").value = "";
     document.getElementById("goalModal").classList.add("open");
+  });
+
+  document.getElementById("goalCategory").addEventListener("change", (e) => {
+    const isCustom = e.target.value === "__custom__";
+    const wrap = document.getElementById("customCategoryWrap");
+    const inp = document.getElementById("goalCategoryCustom");
+    if (wrap) wrap.style.display = isCustom ? "flex" : "none";
+    if (isCustom && inp) setTimeout(() => inp.focus(), 50);
   });
   document.getElementById("menuBtn").addEventListener("click", () => {
     document.getElementById("menuModal").classList.add("open");
@@ -946,11 +996,20 @@
   document.getElementById("goalForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const title = document.getElementById("goalTitle").value.trim();
-    const cat = document.getElementById("goalCategory").value;
+    let cat = document.getElementById("goalCategory").value;
+    if (cat === "__custom__") {
+      cat = (document.getElementById("goalCategoryCustom").value || "").trim();
+      if (!cat) {
+        document.getElementById("goalCategoryCustom").focus();
+        return showToast("Введите название категории");
+      }
+      if (!Array.isArray(state.categories)) state.categories = [...DEFAULT_CATEGORIES];
+      if (!state.categories.includes(cat)) state.categories.push(cat);
+    }
     const tgt = Number(document.getElementById("goalTarget").value || 0);
     const unit = document.getElementById("goalUnit").value.trim();
     if (!title) return;
-    const isAutoCapital = cat === "Капитал" && tgt > 0 && (CURRENCIES.includes(unit) || unit === "");
+    const isAutoCapital = CAPITAL_CATS.includes(cat) && tgt > 0 && (CURRENCIES.includes(unit) || unit === "");
 
     if (editingGoalId) {
       const g = state.goals.find((x) => x.id === editingGoalId);
