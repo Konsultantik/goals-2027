@@ -63,7 +63,7 @@
   ];
 
   const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-  const DEFAULT_CATEGORIES = ["Работа", "Финансы", "Жизнь", "Проекты", "Здоровье", "Развитие"];
+  const DEFAULT_CATEGORIES = ["Финансы", "Проекты", "Здоровье", "Развитие"];
   const CAPITAL_CATS = ["Финансы", "Капитал"];
   const CURRENCIES = ["$", "€", "₴", "₽", "zł", "£"];
   const CUR_CODES = { "$": "USD", "€": "EUR", "₴": "UAH", "₽": "RUB", "zł": "PLN", "£": "GBP" };
@@ -130,9 +130,9 @@
       categories: [...DEFAULT_CATEGORIES],
       deposits: [],
       goals: [
-        { id: "g1", cat: "Работа", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
-        { id: "g2", cat: "Работа", title: "Выйти на новый уровень дохода", done: false },
-        { id: "g3", cat: "Жизнь", title: "Съездить в новую страну или город", done: false },
+        { id: "g1", cat: "Проекты", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
+        { id: "g2", cat: "Финансы", title: "Выйти на новый уровень дохода", done: false },
+        { id: "g3", cat: "Развитие", title: "Пройти новый курс или навык", done: false },
         { id: "g4", cat: "Здоровье", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
       ],
       habits: [
