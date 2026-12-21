@@ -122,43 +122,23 @@
     return convertAmount(d.amount, origCur, cur());
   }
 
-  // TEMPORARY: personal Excel/Sheets tracker template for import & testing
-  // Revert to clean public template after user confirms import to CloudStorage
+  // Clean public start: empty widget slots so every user builds their own dashboard
   function getDefaultState() {
     return {
-      currency: "€",
-      widgets: ["capital", "chart", "focus", "categories"],
-      deposits: [
-        { id: "d1", date: "2026-12-13", amount: 50, currency: "€", note: "Наличные (кошелёк) — первый шаг на 2027" },
-        { id: "d2", date: "2026-12-18", amount: 40, currency: "€", note: "Второе пополнение" },
-        { id: "d3", date: "2026-12-20", amount: 150, currency: "€", note: "Бабушка 120 € + работа" },
-        { id: "d4", date: "2026-12-20", amount: 20, currency: "€", note: "Работа (ресторан), вечерняя смена" },
-      ],
+      currency: "$",
+      widgets: [],
+      categories: [...DEFAULT_CATEGORIES],
+      deposits: [],
       goals: [
-        { id: "g1", cat: "Работа и доход", title: "Обновить портфолио на Behance", current: 0, target: 5, unit: "рол.", done: false },
-        { id: "g2", cat: "Работа и доход", title: "Закрыть первого постоянного клиента на 400–550 €/мес", done: false },
-        { id: "g3", cat: "Работа и доход", title: "Выйти на 1 000 €/мес с монтажа и уволиться из ресторана", done: false },
-        { id: "g4", cat: "Работа и доход", title: "Закрепиться на 1 500–2 000 €/мес", done: false },
-        { id: "g5", cat: "Работа и доход", title: "Начать делегировать рутину помощнику", done: false },
-        { id: "g6", cat: "Капитал", title: "Открыть брокерский счёт", done: false },
-        { id: "g7", cat: "Капитал", title: "Регулярно пополнять копилку", auto: "deposits", target: 24, unit: "пополн.", done: false },
-        { id: "g8", cat: "Капитал", title: "Первая подушка", auto: "capital", target: 1000, unit: "€", done: false },
-        { id: "g9", cat: "Капитал", title: "Следующая планка", auto: "capital", target: 3000, unit: "€", done: false },
-        { id: "g10", cat: "Капитал", title: "Цель года — капитал в активах", auto: "capital", target: 5000, unit: "€", done: false },
-        { id: "g11", cat: "Быт и поездки", title: "8 февраля (22 года): поездка в Будапешт", done: false },
-        { id: "g12", cat: "Быт и поездки", title: "Переехать в свою отдельную съёмную квартиру", done: false },
-        { id: "g13", cat: "Личный бренд", title: "Снять первые тестовые ролики с собой в кадре", done: false },
-        { id: "g14", cat: "Личный бренд", title: "Выпустить первые 10 роликов в свой личный канал", current: 0, target: 10, unit: "рол.", done: false },
-        { id: "g15", cat: "Здоровье и режим", title: "Набрать 90 кг (зал + режим)", current: 68, target: 90, unit: "кг", done: false },
-        { id: "g16", cat: "Здоровье и режим", title: "Держать личный фильтр", done: false },
-        { id: "g17", cat: "Здоровье и режим", title: "Стабильный режим дня", done: false },
+        { id: "g1", cat: "Работа", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
+        { id: "g2", cat: "Работа", title: "Выйти на новый уровень дохода", done: false },
+        { id: "g3", cat: "Жизнь", title: "Съездить в новую страну или город", done: false },
+        { id: "g4", cat: "Здоровье", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
       ],
       habits: [
-        { id: "h1", title: "Зал / тренировка", days: [0, 0, 0, 0, 0, 0, 0] },
-        { id: "h2", title: "DaVinci / монтаж", days: [0, 0, 0, 0, 0, 0, 0] },
-        { id: "h3", title: "Сон вовремя", days: [0, 0, 0, 0, 0, 0, 0] },
+        { id: "h1", title: "Тренировка", days: [0, 0, 0, 0, 0, 0, 0] },
       ],
-      countdown: { label: "День рождения · Будапешт", date: "2027-02-08" },
+      countdown: { label: "Новый год 2027", date: "2027-01-01" },
     };
   }
 
