@@ -97,26 +97,34 @@
           const startDigit = (toDigitsStr.length === fromDigitsStr.length)
             ? Number(fromDigitsStr[digitIdx] || 0)
             : 0;
-          const col = document.createElement("span");
-          col.className = "odo-col";
-          const strip = document.createElement("span");
-          strip.className = "odo-strip";
 
           const delta = ((target - startDigit) + 10) % 10;
-          const totalSteps = 10 + delta;
-          const frag = document.createDocumentFragment();
-          for (let i = 0; i <= totalSteps; i++) {
-            const cell = document.createElement("span");
-            cell.className = "odo-digit";
-            cell.textContent = String((startDigit + i) % 10);
-            frag.appendChild(cell);
-          }
-          strip.appendChild(frag);
-          col.appendChild(strip);
-          el.appendChild(col);
+          const totalSteps = delta;
+          if (totalSteps === 0) {
+            const fixed = document.createElement("span");
+            fixed.className = "odo-sep";
+            fixed.textContent = ch;
+            el.appendChild(fixed);
+          } else {
+            const col = document.createElement("span");
+            col.className = "odo-col";
+            const strip = document.createElement("span");
+            strip.className = "odo-strip";
 
-          strips.push({ strip, totalSteps, order: spinOrder });
-          spinOrder++;
+            const frag = document.createDocumentFragment();
+            for (let i = 0; i <= totalSteps; i++) {
+              const cell = document.createElement("span");
+              cell.className = "odo-digit";
+              cell.textContent = String((startDigit + i) % 10);
+              frag.appendChild(cell);
+            }
+            strip.appendChild(frag);
+            col.appendChild(strip);
+            el.appendChild(col);
+
+            strips.push({ strip, totalSteps, order: spinOrder });
+            spinOrder++;
+          }
         }
         digitIdx++;
       } else {
@@ -127,9 +135,14 @@
       }
     });
 
-    const maxDone = 680 + (strips.length - 1) * 140;
+    if (!strips.length) {
+      el.textContent = formatted;
+      return;
+    }
+
+    const maxDone = 560 + (strips.length - 1) * 90;
     strips.forEach(({ strip, totalSteps, order }) => {
-      const duration = 680 + order * 140;
+      const duration = 560 + order * 90;
       const cellHeight = 1.125;
       strip.animate(
         [
@@ -138,7 +151,7 @@
         ],
         {
           duration,
-          easing: "cubic-bezier(0.25, 0.85, 0.35, 1)",
+          easing: "cubic-bezier(0.32, 0.72, 0, 1)",
           fill: "forwards",
         }
       );
