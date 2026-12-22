@@ -983,8 +983,8 @@ html, body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   color: var(--accent);
   pointer-events: none;
   opacity: 0;
@@ -995,7 +995,7 @@ html, body {
   z-index: 30;
 }
 .day-btn.anim-pop .day-star {
-  animation: habitStarPop 920ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  animation: habitStarPop 980ms linear 100ms both;
 }
 @keyframes fillFromCenter {
   0%   { transform: translate3d(-50%, -50%, 0) scale(0.05); opacity: 0.85; }
@@ -1008,10 +1008,30 @@ html, body {
   100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes habitStarPop {
-  0%   { transform: translate3d(-50%, -50%, 0) scale(0.1) rotate(0deg); opacity: 0; }
-  24%  { transform: translate3d(-50%, -215%, 0) scale(1.12) rotate(18deg); opacity: 1; }
-  58%  { transform: translate3d(-50%, -225%, 0) scale(1.08) rotate(24deg); opacity: 1; }
-  100% { transform: translate3d(-50%, -325%, 0) scale(0.6) rotate(56deg); opacity: 0; }
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.1) rotate(0deg);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  26% {
+    transform: translate3d(-50%, -168%, 0) scale(1.08) rotate(16deg);
+    opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+  56% {
+    transform: translate3d(-50%, -174%, 0) scale(1.05) rotate(22deg);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  78% {
+    transform: translate3d(-50%, -205%, 0) scale(0.9) rotate(36deg);
+    opacity: 0.55;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  100% {
+    transform: translate3d(-50%, -245%, 0) scale(0.55) rotate(54deg);
+    opacity: 0;
+  }
 }
 
 /* COUNTDOWN WIDGET */
