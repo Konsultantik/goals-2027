@@ -49,44 +49,76 @@
   }
   function animateOdometer(el, fromVal, toVal) {
     if (!el) return;
-    const formatted = Math.round(Number(toVal || 0)).toLocaleString(locale()) + " " + cur();
+    const toRounded = Math.round(Number(toVal || 0));
+    const fromRounded = Math.round(Number(fromVal || 0));
+    const formatted = toRounded.toLocaleString(locale()) + " " + cur();
+    const toDigitsStr = String(Math.abs(toRounded));
+    const fromDigitsStr = String(Math.abs(fromRounded));
     const chars = Array.from(formatted);
-    const digitIndices = [];
-    chars.forEach((ch, i) => {
-      if (ch >= "0" && ch <= "9") digitIndices.push(i);
-    });
-    if (!digitIndices.length) {
+    const totalToDigits = chars.filter((ch) => ch >= "0" && ch <= "9").length;
+    if (!totalToDigits) {
+      el.textContent = formatted;
+      return;
+    }
+
+    // Find the first digit index (left-to-right) where the number actually changed
+    let firstChanged = 0;
+    if (toDigitsStr.length === fromDigitsStr.length) {
+      firstChanged = toDigitsStr.length;
+      for (let i = 0; i < toDigitsStr.length; i++) {
+        if (toDigitsStr[i] !== fromDigitsStr[i]) {
+          firstChanged = i;
+          break;
+        }
+      }
+    }
+
+    // Nothing changed numerically
+    if (firstChanged >= totalToDigits) {
       el.textContent = formatted;
       return;
     }
 
     el.innerHTML = "";
     const strips = [];
-    let dPos = 0;
+    let digitIdx = 0;
+    let spinOrder = 0;
 
     chars.forEach((ch) => {
       if (ch >= "0" && ch <= "9") {
-        const target = Number(ch);
-        const col = document.createElement("span");
-        col.className = "odo-col";
-        const strip = document.createElement("span");
-        strip.className = "odo-strip";
+        const shouldSpin = digitIdx >= firstChanged;
+        if (!shouldSpin) {
+          const fixed = document.createElement("span");
+          fixed.className = "odo-sep";
+          fixed.textContent = ch;
+          el.appendChild(fixed);
+        } else {
+          const target = Number(ch);
+          const startDigit = (toDigitsStr.length === fromDigitsStr.length)
+            ? Number(fromDigitsStr[digitIdx] || 0)
+            : 0;
+          const col = document.createElement("span");
+          col.className = "odo-col";
+          const strip = document.createElement("span");
+          strip.className = "odo-strip";
 
-        // Build reel: 10 digits + target digit so every reel spins smoothly and settles cleanly
-        const totalSteps = 10 + target;
-        const frag = document.createDocumentFragment();
-        for (let i = 0; i <= totalSteps; i++) {
-          const cell = document.createElement("span");
-          cell.className = "odo-digit";
-          cell.textContent = String(i % 10);
-          frag.appendChild(cell);
+          const delta = ((target - startDigit) + 10) % 10;
+          const totalSteps = 10 + delta;
+          const frag = document.createDocumentFragment();
+          for (let i = 0; i <= totalSteps; i++) {
+            const cell = document.createElement("span");
+            cell.className = "odo-digit";
+            cell.textContent = String((startDigit + i) % 10);
+            frag.appendChild(cell);
+          }
+          strip.appendChild(frag);
+          col.appendChild(strip);
+          el.appendChild(col);
+
+          strips.push({ strip, totalSteps, order: spinOrder });
+          spinOrder++;
         }
-        strip.appendChild(frag);
-        col.appendChild(strip);
-        el.appendChild(col);
-
-        strips.push({ strip, totalSteps, order: dPos });
-        dPos++;
+        digitIdx++;
       } else {
         const sep = document.createElement("span");
         sep.className = "odo-sep";
@@ -95,9 +127,9 @@
       }
     });
 
-    const maxDone = 520 + (strips.length - 1) * 120;
+    const maxDone = 680 + (strips.length - 1) * 140;
     strips.forEach(({ strip, totalSteps, order }) => {
-      const duration = 520 + order * 120;
+      const duration = 680 + order * 140;
       const cellHeight = 1.125;
       strip.animate(
         [
@@ -106,7 +138,7 @@
         ],
         {
           duration,
-          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          easing: "cubic-bezier(0.25, 0.85, 0.35, 1)",
           fill: "forwards",
         }
       );
@@ -115,7 +147,7 @@
     clearTimeout(animateOdometer._t);
     animateOdometer._t = setTimeout(() => {
       if (el.isConnected) el.textContent = formatted;
-    }, maxDone + 60);
+    }, maxDone + 80);
   }
 
   let pendingCapitalAnim = null;
