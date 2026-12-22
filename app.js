@@ -22,6 +22,8 @@
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
   const EDIT_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.4a1.4 1.4 0 0 1 2 2L5.6 12l-2.8.8.8-2.8 7.6-7.6Z"/></svg>`;
   const PLUS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+  const STAR_SVG = `<svg class="day-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9-7.9-2.6 7.9-2.6z"/></svg>`;
+  let animHabitKey = null;
 
   const WIDGET_CATALOG = [
     {
@@ -617,7 +619,11 @@
                   </div>
                 </div>
                 <div class="habit-days">
-                  ${d.weekDays.map((lbl, idx) => `<button class="day-btn ${(h.days || [])[idx] ? "on" : ""}" data-habit-day="${h.id}:${idx}">${lbl}</button>`).join("")}
+                  ${d.weekDays.map((lbl, idx) => {
+                    const isOn = Boolean((h.days || [])[idx]);
+                    const isPop = isOn && animHabitKey === `${h.id}:${idx}`;
+                    return `<button class="day-btn ${isOn ? "on" : ""} ${isPop ? "anim-pop" : ""}" data-habit-day="${h.id}:${idx}">${lbl}${isPop ? STAR_SVG : ""}</button>`;
+                  }).join("")}
                 </div>
               </div>`;
           }).join("")}</div>`
@@ -979,10 +985,13 @@
       if (h) {
         const idx = Number(idxStr);
         if (!Array.isArray(h.days)) h.days = [0, 0, 0, 0, 0, 0, 0];
-        h.days[idx] = h.days[idx] ? 0 : 1;
+        const nextOn = h.days[idx] ? 0 : 1;
+        h.days[idx] = nextOn;
+        animHabitKey = nextOn ? `${hid}:${idx}` : null;
         saveState();
-        haptic("light");
+        haptic(nextOn ? "success" : "light");
         render();
+        animHabitKey = null;
       }
       return;
     }
