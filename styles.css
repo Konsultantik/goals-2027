@@ -203,6 +203,36 @@ html, body {
   color: var(--text);
   margin-top: 4px;
   letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.odo-col {
+  display: inline-block;
+  height: 1.125em;
+  line-height: 1.125em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+}
+.odo-digit {
+  display: block;
+  height: 1.125em;
+  line-height: 1.125em;
+  text-align: center;
+}
+.odo-sep {
+  display: inline-block;
+  height: 1.125em;
+  line-height: 1.125em;
+  white-space: pre;
 }
 
 .ring-compact {

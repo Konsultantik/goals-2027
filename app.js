@@ -47,6 +47,78 @@
     anim.onfinish = () => star.remove();
     anim.oncancel = () => star.remove();
   }
+  function animateOdometer(el, fromVal, toVal) {
+    if (!el) return;
+    const formatted = Math.round(Number(toVal || 0)).toLocaleString(locale()) + " " + cur();
+    const chars = Array.from(formatted);
+    const digitIndices = [];
+    chars.forEach((ch, i) => {
+      if (ch >= "0" && ch <= "9") digitIndices.push(i);
+    });
+    if (!digitIndices.length) {
+      el.textContent = formatted;
+      return;
+    }
+
+    el.innerHTML = "";
+    const strips = [];
+    let dPos = 0;
+
+    chars.forEach((ch) => {
+      if (ch >= "0" && ch <= "9") {
+        const target = Number(ch);
+        const col = document.createElement("span");
+        col.className = "odo-col";
+        const strip = document.createElement("span");
+        strip.className = "odo-strip";
+
+        // Build reel: 10 digits + target digit so every reel spins smoothly and settles cleanly
+        const totalSteps = 10 + target;
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i <= totalSteps; i++) {
+          const cell = document.createElement("span");
+          cell.className = "odo-digit";
+          cell.textContent = String(i % 10);
+          frag.appendChild(cell);
+        }
+        strip.appendChild(frag);
+        col.appendChild(strip);
+        el.appendChild(col);
+
+        strips.push({ strip, totalSteps, order: dPos });
+        dPos++;
+      } else {
+        const sep = document.createElement("span");
+        sep.className = "odo-sep";
+        sep.textContent = ch;
+        el.appendChild(sep);
+      }
+    });
+
+    const maxDone = 520 + (strips.length - 1) * 120;
+    strips.forEach(({ strip, totalSteps, order }) => {
+      const duration = 520 + order * 120;
+      const cellHeight = 1.125;
+      strip.animate(
+        [
+          { transform: "translate3d(0, 0em, 0)" },
+          { transform: `translate3d(0, ${-(totalSteps * cellHeight)}em, 0)` },
+        ],
+        {
+          duration,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          fill: "forwards",
+        }
+      );
+    });
+
+    clearTimeout(animateOdometer._t);
+    animateOdometer._t = setTimeout(() => {
+      if (el.isConnected) el.textContent = formatted;
+    }, maxDone + 60);
+  }
+
+  let pendingCapitalAnim = null;
   let animHabitKey = null;
 
   const WIDGET_CATALOG = [
@@ -864,11 +936,19 @@
             </div>`;
         }).join("")
       : `<div class="empty-state">${escapeHtml(d.emptyDeposits)}</div>`;
+
+    if (pendingCapitalAnim) {
+      const { from, to } = pendingCapitalAnim;
+      pendingCapitalAnim = null;
+      const capEl = document.querySelector(".capital-figure");
+      if (capEl) animateOdometer(capEl, from, to);
+    }
   }
 
   function addDeposit(amount, note, dateIso, depCur) {
     const num = Number(amount);
     if (!num || num <= 0) return;
+    const prevCap = getCapital();
     const origCur = depCur && CURRENCIES.includes(depCur) ? depCur : cur();
     state.deposits.push({
       id: "d_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6),
@@ -878,6 +958,8 @@
       note: (note || t().defaultDepositNote).trim(),
       createdAt: Date.now(),
     });
+    const nextCap = getCapital();
+    pendingCapitalAnim = { from: prevCap, to: nextCap };
     saveState();
     haptic("success");
     const convTxt = origCur !== cur() ? ` (≈ ${fmtEur(convertAmount(num, origCur, cur()))})` : "";
