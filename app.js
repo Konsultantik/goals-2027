@@ -32,13 +32,13 @@
 
     const anim = star.animate(
       [
-        { transform: "translate3d(0, 0, 0) scale(0.05) rotate(0deg)", opacity: 0, offset: 0 },
-        { transform: "translate3d(0, -28px, 0) scale(0.78) rotate(26deg)", opacity: 1, offset: 0.34 },
-        { transform: "translate3d(0, -30px, 0) scale(0.72) rotate(36deg)", opacity: 1, offset: 0.58 },
-        { transform: "translate3d(0, -44px, 0) scale(0.38) rotate(68deg)", opacity: 0, offset: 1 },
+        { transform: "translate3d(0, -6px, 0) scale(0.05) rotate(0deg)", opacity: 0, offset: 0 },
+        { transform: "translate3d(0, -18px, 0) scale(0.78) rotate(22deg)", opacity: 1, offset: 0.34 },
+        { transform: "translate3d(0, -20px, 0) scale(0.74) rotate(32deg)", opacity: 1, offset: 0.62 },
+        { transform: "translate3d(0, -28px, 0) scale(0.42) rotate(58deg)", opacity: 0, offset: 1 },
       ],
       {
-        duration: 740,
+        duration: 1050,
         delay: 110,
         easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         fill: "both",
