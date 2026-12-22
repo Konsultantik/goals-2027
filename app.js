@@ -997,7 +997,7 @@
           if (counter) counter.textContent = `${h.days.filter(Boolean).length} / 7`;
         }
         habitDay.querySelectorAll(".day-star").forEach((s) => s.remove());
-        habitDay.classList.remove("anim-pop");
+        habitDay.classList.remove("anim-pop", "anim-unpop");
         if (nextOn) {
           habitDay.insertAdjacentHTML("beforeend", STAR_SVG);
           void habitDay.offsetWidth;
@@ -1007,6 +1007,15 @@
             starEl.addEventListener("animationend", () => {
               starEl.remove();
               habitDay.classList.remove("anim-pop");
+            }, { once: true });
+          }
+        } else {
+          void habitDay.offsetWidth;
+          habitDay.classList.add("anim-unpop");
+          const fillEl = habitDay.querySelector(".day-fill");
+          if (fillEl) {
+            fillEl.addEventListener("animationend", () => {
+              habitDay.classList.remove("anim-unpop");
             }, { once: true });
           }
         }
