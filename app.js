@@ -22,7 +22,31 @@
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
   const EDIT_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.4a1.4 1.4 0 0 1 2 2L5.6 12l-2.8.8.8-2.8 7.6-7.6Z"/></svg>`;
   const PLUS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
-  const STAR_SVG = `<svg class="day-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9-7.9-2.6 7.9-2.6z"/></svg>`;
+  function spawnHabitStar(targetEl) {
+    const rect = targetEl.getBoundingClientRect();
+    const star = document.createElement("div");
+    star.className = "habit-star-fx";
+    star.style.left = `${rect.left + rect.width / 2}px`;
+    star.style.top = `${rect.top + rect.height / 2}px`;
+    document.body.appendChild(star);
+
+    const anim = star.animate(
+      [
+        { transform: "translate3d(0, 0, 0) scale(0.05) rotate(0deg)", opacity: 0, offset: 0 },
+        { transform: "translate3d(0, -28px, 0) scale(0.78) rotate(26deg)", opacity: 1, offset: 0.34 },
+        { transform: "translate3d(0, -30px, 0) scale(0.72) rotate(36deg)", opacity: 1, offset: 0.58 },
+        { transform: "translate3d(0, -44px, 0) scale(0.38) rotate(68deg)", opacity: 0, offset: 1 },
+      ],
+      {
+        duration: 740,
+        delay: 110,
+        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+        fill: "both",
+      }
+    );
+    anim.onfinish = () => star.remove();
+    anim.oncancel = () => star.remove();
+  }
   let animHabitKey = null;
 
   const WIDGET_CATALOG = [
@@ -621,8 +645,7 @@
                 <div class="habit-days">
                   ${d.weekDays.map((lbl, idx) => {
                     const isOn = Boolean((h.days || [])[idx]);
-                    const isPop = isOn && animHabitKey === `${h.id}:${idx}`;
-                    return `<button class="day-btn ${isOn ? "on" : ""} ${isPop ? "anim-pop" : ""}" data-habit-day="${h.id}:${idx}"><span class="day-fill-clip"><span class="day-fill"></span></span>${lbl}${isPop ? STAR_SVG : ""}</button>`;
+                    return `<button class="day-btn ${isOn ? "on" : ""}" data-habit-day="${h.id}:${idx}"><span class="day-fill-clip"><span class="day-fill"></span></span>${lbl}</button>`;
                   }).join("")}
                 </div>
               </div>`;
@@ -996,16 +1019,14 @@
           const counter = row.querySelector(".habit-head .goal-prog-txt");
           if (counter) counter.textContent = `${h.days.filter(Boolean).length} / 7`;
         }
-        habitDay.querySelectorAll(".day-star").forEach((s) => s.remove());
         habitDay.classList.remove("anim-pop", "anim-unpop");
         if (nextOn) {
-          habitDay.insertAdjacentHTML("beforeend", STAR_SVG);
           void habitDay.offsetWidth;
           habitDay.classList.add("anim-pop");
-          const starEl = habitDay.querySelector(".day-star");
-          if (starEl) {
-            starEl.addEventListener("animationend", () => {
-              starEl.remove();
+          spawnHabitStar(habitDay);
+          const fillEl = habitDay.querySelector(".day-fill");
+          if (fillEl) {
+            fillEl.addEventListener("animationend", () => {
               habitDay.classList.remove("anim-pop");
             }, { once: true });
           }
