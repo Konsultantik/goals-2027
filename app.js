@@ -987,10 +987,29 @@
         if (!Array.isArray(h.days)) h.days = [0, 0, 0, 0, 0, 0, 0];
         const nextOn = h.days[idx] ? 0 : 1;
         h.days[idx] = nextOn;
-        animHabitKey = nextOn ? `${hid}:${idx}` : null;
         haptic(nextOn ? "success" : "light");
-        render();
-        animHabitKey = null;
+
+        // Update only this button + counter in-place so concurrent animations never cancel each other
+        habitDay.classList.toggle("on", Boolean(nextOn));
+        const row = habitDay.closest(".habit-row");
+        if (row) {
+          const counter = row.querySelector(".habit-head .goal-prog-txt");
+          if (counter) counter.textContent = `${h.days.filter(Boolean).length} / 7`;
+        }
+        habitDay.querySelectorAll(".day-star").forEach((s) => s.remove());
+        habitDay.classList.remove("anim-pop");
+        if (nextOn) {
+          habitDay.insertAdjacentHTML("beforeend", STAR_SVG);
+          void habitDay.offsetWidth;
+          habitDay.classList.add("anim-pop");
+          const starEl = habitDay.querySelector(".day-star");
+          if (starEl) {
+            starEl.addEventListener("animationend", () => {
+              starEl.remove();
+              habitDay.classList.remove("anim-pop");
+            }, { once: true });
+          }
+        }
         setTimeout(saveState, 0);
       }
       return;
