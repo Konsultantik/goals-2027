@@ -887,21 +887,21 @@
   }
 
   document.addEventListener("click", (e) => {
-    const t = e.target;
+    const el = e.target;
 
-    const navBtn = t.closest("[data-tab]");
+    const navBtn = el.closest("[data-tab]");
     if (navBtn) return switchTab(navBtn.dataset.tab);
 
-    const jumpBtn = t.closest("[data-jump]");
+    const jumpBtn = el.closest("[data-jump]");
     if (jumpBtn) return switchTab(jumpBtn.dataset.jump);
 
-    const openPicker = t.closest("[data-open-picker]");
+    const openPicker = el.closest("[data-open-picker]");
     if (openPicker) {
       haptic("light");
       return document.getElementById("widgetPickerModal").classList.add("open");
     }
 
-    const togWidget = t.closest("[data-toggle-widget]");
+    const togWidget = el.closest("[data-toggle-widget]");
     if (togWidget) {
       const wid = togWidget.dataset.toggleWidget;
       if (state.widgets.includes(wid)) {
@@ -916,7 +916,7 @@
       return render();
     }
 
-    const remWidget = t.closest("[data-remove-widget]");
+    const remWidget = el.closest("[data-remove-widget]");
     if (remWidget) {
       const wid = remWidget.dataset.removeWidget;
       state.widgets = state.widgets.filter((x) => x !== wid);
@@ -926,10 +926,10 @@
       return render();
     }
 
-    const openDep = t.closest("[data-open-deposit]");
+    const openDep = el.closest("[data-open-deposit]");
     if (openDep) return openDepositModal();
 
-    const curBtn = t.closest("[data-currency]");
+    const curBtn = el.closest("[data-currency]");
     if (curBtn) {
       state.currency = curBtn.dataset.currency;
       saveState();
@@ -938,7 +938,7 @@
       return render();
     }
 
-    const openCapGoal = t.closest("[data-open-cap-goal]");
+    const openCapGoal = el.closest("[data-open-cap-goal]");
     if (openCapGoal) {
       editingGoalId = null;
       document.getElementById("goalModalTitle").textContent = t().goalModalNew;
@@ -949,7 +949,7 @@
       return document.getElementById("goalModal").classList.add("open");
     }
 
-    const editG = t.closest("[data-edit-goal]");
+    const editG = el.closest("[data-edit-goal]");
     if (editG) {
       const g = state.goals.find((x) => x.id === editG.dataset.editGoal);
       if (g) {
@@ -966,13 +966,13 @@
       return;
     }
 
-    const openHabit = t.closest("[data-open-habit]");
+    const openHabit = el.closest("[data-open-habit]");
     if (openHabit) {
       document.getElementById("habitTitle").value = "";
       return document.getElementById("habitModal").classList.add("open");
     }
 
-    const habitDay = t.closest("[data-habit-day]");
+    const habitDay = el.closest("[data-habit-day]");
     if (habitDay) {
       const [hid, idxStr] = habitDay.dataset.habitDay.split(":");
       const h = state.habits.find((x) => x.id === hid);
@@ -987,7 +987,7 @@
       return;
     }
 
-    const delHabit = t.closest("[data-del-habit]");
+    const delHabit = el.closest("[data-del-habit]");
     if (delHabit) {
       state.habits = state.habits.filter((x) => x.id !== delHabit.dataset.delHabit);
       saveState();
@@ -995,25 +995,25 @@
       return render();
     }
 
-    const openCd = t.closest("[data-open-countdown]");
+    const openCd = el.closest("[data-open-countdown]");
     if (openCd) {
       document.getElementById("cdLabel").value = (state.countdown && state.countdown.label) || t().defaultCountdownLabel;
       document.getElementById("cdDate").value = (state.countdown && state.countdown.date) || "2027-01-01";
       return document.getElementById("countdownModal").classList.add("open");
     }
 
-    const quick = t.closest("[data-quick]");
+    const quick = el.closest("[data-quick]");
     if (quick) return addDeposit(Number(quick.dataset.quick), t().quickDepositNote);
 
-    const closeBtn = t.closest("[data-close]");
+    const closeBtn = el.closest("[data-close]");
     if (closeBtn) return document.getElementById(closeBtn.dataset.close).classList.remove("open");
 
-    if (t.classList.contains("modal-backdrop")) return t.classList.remove("open");
+    if (el.classList.contains("modal-backdrop")) return el.classList.remove("open");
 
-    const cat = t.closest("[data-cat]");
+    const cat = el.closest("[data-cat]");
     if (cat) { activeFilter = cat.dataset.cat; haptic("light"); return render(); }
 
-    const tog = t.closest("[data-toggle]");
+    const tog = el.closest("[data-toggle]");
     if (tog) {
       const g = state.goals.find((x) => x.id === tog.dataset.toggle);
       if (g && !g.auto) {
@@ -1027,7 +1027,7 @@
       return;
     }
 
-    const stp = t.closest("[data-step]");
+    const stp = el.closest("[data-step]");
     if (stp) {
       const g = state.goals.find((x) => x.id === stp.dataset.step);
       if (g) {
@@ -1042,7 +1042,7 @@
       return;
     }
 
-    const delG = t.closest("[data-del-goal]");
+    const delG = el.closest("[data-del-goal]");
     if (delG) {
       state.goals = state.goals.filter((x) => x.id !== delG.dataset.delGoal);
       saveState();
@@ -1051,7 +1051,7 @@
       return render();
     }
 
-    const delD = t.closest("[data-del-dep]");
+    const delD = el.closest("[data-del-dep]");
     if (delD) {
       state.deposits = state.deposits.filter((x) => x.id !== delD.dataset.delDep);
       saveState();
