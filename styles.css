@@ -702,12 +702,20 @@ body {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.64);
-  display: none;
+  display: flex;
   align-items: flex-end;
   justify-content: center;
   z-index: 60;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.modal-backdrop.open { display: flex; }
+.modal-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 
 .modal-tall {
   max-height: 82vh;
@@ -831,11 +839,14 @@ body {
   border-bottom: none;
   border-radius: var(--r-panel) var(--r-panel) 0 0;
   padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
-  animation: sheetUp 220ms var(--ease);
+  transform: translate3d(0, 100%, 0);
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-@keyframes sheetUp {
-  from { transform: translateY(20px); opacity: 0.6; }
-  to { transform: translateY(0); opacity: 1; }
+.modal-backdrop.open .modal {
+  transform: translate3d(0, 0, 0);
 }
 .modal-head {
   display: flex;
