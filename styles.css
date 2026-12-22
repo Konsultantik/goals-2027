@@ -991,10 +991,9 @@ html, body {
   100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes habitStarPop {
-  0%   { transform: translate3d(-50%, -45%, 0) scale(0) rotate(0deg); opacity: 0; }
-  38%  { transform: translate3d(-50%, -185%, 0) scale(1.12) rotate(32deg); opacity: 1; }
-  58%  { transform: translate3d(-50%, -195%, 0) scale(1.0) rotate(45deg); opacity: 1; }
-  100% { transform: translate3d(-50%, -55%, 0) scale(0) rotate(72deg); opacity: 0; }
+  0%   { transform: translate3d(-50%, -45%, 0) scale(0.1) rotate(0deg); opacity: 0; }
+  28%  { transform: translate3d(-50%, -145%, 0) scale(1.1) rotate(22deg); opacity: 1; }
+  100% { transform: translate3d(-50%, -265%, 0) scale(0.55) rotate(68deg); opacity: 0; }
 }
 
 /* COUNTDOWN WIDGET */
