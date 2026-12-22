@@ -47,6 +47,41 @@
     anim.onfinish = () => star.remove();
     anim.oncancel = () => star.remove();
   }
+
+  function spawnBurstStars(targetEl) {
+    const rect = targetEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const specs = [
+      { dx: -16, dy: -18, s: 0.62, rot: -22, delay: 80, peak: 0.72 },
+      { dx: 14,  dy: -20, s: 0.56, rot: 26,  delay: 130, peak: 0.68 },
+      { dx: 2,   dy: 16,  s: 0.48, rot: 14,  delay: 170, peak: 0.6 },
+    ];
+    specs.forEach(({ dx, dy, s, rot, delay, peak }) => {
+      const star = document.createElement("div");
+      star.className = "habit-star-fx";
+      star.style.left = `${cx}px`;
+      star.style.top = `${cy}px`;
+      document.body.appendChild(star);
+
+      const anim = star.animate(
+        [
+          { transform: "translate3d(0, 0, 0) scale(0.08) rotate(0deg)", opacity: 0, offset: 0 },
+          { transform: `translate3d(${dx * 0.75}px, ${dy * 0.75}px, 0) scale(${s}) rotate(${rot}deg)`, opacity: peak, offset: 0.34 },
+          { transform: `translate3d(${dx * 0.9}px, ${dy * 0.9}px, 0) scale(${s * 0.92}) rotate(${rot * 1.3}deg)`, opacity: peak, offset: 0.62 },
+          { transform: `translate3d(${dx * 1.35}px, ${dy * 1.35}px, 0) scale(${s * 0.48}) rotate(${rot * 1.8}deg)`, opacity: 0, offset: 1 },
+        ],
+        {
+          duration: 1050,
+          delay,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "both",
+        }
+      );
+      anim.onfinish = () => star.remove();
+      anim.oncancel = () => star.remove();
+    });
+  }
   function animateOdometer(el, fromVal, toVal) {
     if (!el) return;
     const toRounded = Math.round(Number(toVal || 0));
@@ -1222,7 +1257,7 @@
       void togWidget.offsetWidth;
       if (isAdding) {
         togWidget.classList.add("anim-pop");
-        spawnHabitStar(stateEl || togWidget);
+        spawnBurstStars(stateEl || togWidget);
         const fillEl = togWidget.querySelector(".picker-fill");
         if (fillEl) {
           fillEl.addEventListener("animationend", () => {
