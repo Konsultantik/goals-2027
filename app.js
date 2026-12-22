@@ -165,6 +165,135 @@
 
   let pendingCapitalAnim = null;
   let animHabitKey = null;
+  let histViewMonth = (() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() };
+  })();
+
+  function dateIsoLocal(dt) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
+  function currentWeekDates() {
+    const now = new Date();
+    const dow = (now.getDay() + 6) % 7; // Mon=0..Sun=6
+    const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const dt = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+      out.push(dateIsoLocal(dt));
+    }
+    return out;
+  }
+
+  function ensureHabitHistory(h) {
+    if (!h.history || typeof h.history !== "object") h.history = {};
+    if (!Array.isArray(h.days)) h.days = [0, 0, 0, 0, 0, 0, 0];
+    const wDates = currentWeekDates();
+    const hasAnyHist = Object.keys(h.history).length > 0;
+    if (!hasAnyHist) {
+      wDates.forEach((iso, i) => {
+        if (h.days[i]) h.history[iso] = 1;
+      });
+    } else {
+      wDates.forEach((iso, i) => {
+        h.days[i] = h.history[iso] ? 1 : 0;
+      });
+    }
+    return h.history;
+  }
+
+  function calcHabitStreak(h) {
+    const hist = ensureHabitHistory(h);
+    const now = new Date();
+    let cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!hist[dateIsoLocal(cursor)]) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    let streak = 0;
+    while (hist[dateIsoLocal(cursor)]) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
+  function renderHabitHistory() {
+    const d = t();
+    const { year, month } = histViewMonth;
+    const labelEl = document.getElementById("histMonthLabel");
+    if (labelEl) {
+      const dt = new Date(year, month, 1);
+      labelEl.textContent = dt.toLocaleDateString(locale(), { month: "long", year: "numeric" });
+    }
+    const body = document.getElementById("habitHistoryBody");
+    if (!body) return;
+
+    const todayIso = dateIsoLocal(new Date());
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const firstDow = (new Date(year, month, 1).getDay() + 6) % 7; // Mon=0..Sun=6
+
+    let totalPossible = 0;
+    let totalDone = 0;
+    let bestStreak = 0;
+
+    const now = new Date();
+    const isCurrentMonth = year === now.getFullYear() && month === now.getMonth();
+    const isFutureMonth = year > now.getFullYear() || (year === now.getFullYear() && month > now.getMonth());
+    const elapsedDays = isFutureMonth ? 0 : (isCurrentMonth ? now.getDate() : daysInMonth);
+
+    const cardsHtml = state.habits.map((h) => {
+      const hist = ensureHabitHistory(h);
+      const streak = calcHabitStreak(h);
+      if (streak > bestStreak) bestStreak = streak;
+
+      let hDone = 0;
+      const cells = [];
+      for (let e = 0; e < firstDow; e++) {
+        cells.push(`<div class="hist-cell-empty"></div>`);
+      }
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const isOn = Boolean(hist[iso]);
+        const isToday = iso === todayIso;
+        const isFuture = iso > todayIso;
+        if (isOn) hDone++;
+        cells.push(
+          `<button class="hist-day ${isOn ? "on" : ""} ${isToday ? "today" : ""} ${isFuture ? "future" : ""}" data-hist-toggle="${h.id}:${iso}" aria-label="${iso}">${day}</button>`
+        );
+      }
+
+      totalDone += hDone;
+      totalPossible += elapsedDays;
+      const hPct = elapsedDays > 0 ? Math.round((hDone / elapsedDays) * 100) : 0;
+
+      return `
+        <div class="hist-habit-card">
+          <div class="hist-habit-head">
+            <span class="hist-habit-title">${escapeHtml(h.title)}</span>
+            <span class="hist-habit-meta mono">${hDone} / ${elapsedDays} · ${hPct}%</span>
+          </div>
+          <div class="hist-dow-row">
+            ${d.weekDays.map((w) => `<div class="hist-dow">${w}</div>`).join("")}
+          </div>
+          <div class="hist-grid">${cells.join("")}</div>
+        </div>`;
+    }).join("");
+
+    const pctEl = document.getElementById("histMonthPctVal");
+    const doneEl = document.getElementById("histDaysDoneVal");
+    const streakEl = document.getElementById("histStreakVal");
+    if (pctEl) pctEl.textContent = `${totalPossible > 0 ? Math.round((totalDone / totalPossible) * 100) : 0}%`;
+    if (doneEl) doneEl.textContent = String(totalDone);
+    if (streakEl) streakEl.textContent = `${bestStreak} ${d.histStreakUnit}`;
+
+    body.innerHTML = state.habits.length
+      ? cardsHtml
+      : `<div class="empty-state">${escapeHtml(d.histNoHabits)}</div>`;
+  }
 
   const WIDGET_CATALOG = [
     {
@@ -443,6 +572,11 @@
     setText("habitTitleLabel", d.labelName);
     setPh("habitTitle", d.placeholderHabit);
     setText("habitSaveBtn", d.btnAddHabit);
+
+    setText("habitHistoryTitle", d.habitHistoryTitle);
+    setText("lblHistMonthPct", d.histMonthPct);
+    setText("lblHistDaysDone", d.histDaysDone);
+    setText("lblHistStreak", d.histStreak);
 
     setText("cdModalTitle", d.countdownModalTitle);
     setText("cdLabelText", d.labelEvent);
@@ -749,6 +883,7 @@
     if (id === "habits") {
       const body = state.habits.length
         ? `<div class="habits-list">${state.habits.map((h) => {
+            ensureHabitHistory(h);
             const done = (h.days || []).filter(Boolean).length;
             return `
               <div class="habit-row">
@@ -773,6 +908,7 @@
           <div class="card-head">
             <h2 class="card-title">${escapeHtml(d.habitsTitle)}</h2>
             <div class="widget-actions">
+              <button class="text-link" data-open-habit-history="1">${escapeHtml(d.btnHistory)}</button>
               <button class="text-link" data-open-habit="1">${escapeHtml(d.btnAdd)}</button>
               ${removeBtn}
             </div>
@@ -1128,15 +1264,45 @@
       return document.getElementById("habitModal").classList.add("open");
     }
 
+    const openHist = el.closest("[data-open-habit-history]");
+    if (openHist) {
+      const now = new Date();
+      histViewMonth = { year: now.getFullYear(), month: now.getMonth() };
+      renderHabitHistory();
+      haptic("light");
+      return document.getElementById("habitHistoryModal").classList.add("open");
+    }
+
+    const histToggle = el.closest("[data-hist-toggle]");
+    if (histToggle) {
+      const [hid, iso] = histToggle.dataset.histToggle.split(":");
+      const h = state.habits.find((x) => x.id === hid);
+      if (h) {
+        const hist = ensureHabitHistory(h);
+        if (hist[iso]) delete hist[iso];
+        else hist[iso] = 1;
+        const wIdx = currentWeekDates().indexOf(iso);
+        if (wIdx !== -1) h.days[wIdx] = hist[iso] ? 1 : 0;
+        haptic(hist[iso] ? "success" : "light");
+        saveState();
+        renderHabitHistory();
+        render();
+      }
+      return;
+    }
+
     const habitDay = el.closest("[data-habit-day]");
     if (habitDay) {
       const [hid, idxStr] = habitDay.dataset.habitDay.split(":");
       const h = state.habits.find((x) => x.id === hid);
       if (h) {
         const idx = Number(idxStr);
-        if (!Array.isArray(h.days)) h.days = [0, 0, 0, 0, 0, 0, 0];
+        const hist = ensureHabitHistory(h);
         const nextOn = h.days[idx] ? 0 : 1;
         h.days[idx] = nextOn;
+        const iso = currentWeekDates()[idx];
+        if (nextOn) hist[iso] = 1;
+        else delete hist[iso];
         haptic(nextOn ? "success" : "light");
 
         // Update only this button + counter in-place so concurrent animations never cancel each other
@@ -1364,11 +1530,24 @@
     render();
   });
 
+  document.getElementById("histPrevBtn").addEventListener("click", () => {
+    histViewMonth.month -= 1;
+    if (histViewMonth.month < 0) { histViewMonth.month = 11; histViewMonth.year -= 1; }
+    haptic("light");
+    renderHabitHistory();
+  });
+  document.getElementById("histNextBtn").addEventListener("click", () => {
+    histViewMonth.month += 1;
+    if (histViewMonth.month > 11) { histViewMonth.month = 0; histViewMonth.year += 1; }
+    haptic("light");
+    renderHabitHistory();
+  });
+
   document.getElementById("habitForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const title = document.getElementById("habitTitle").value.trim();
     if (!title) return;
-    state.habits.push({ id: "h_" + Date.now(), title, days: [0, 0, 0, 0, 0, 0, 0] });
+    state.habits.push({ id: "h_" + Date.now(), title, days: [0, 0, 0, 0, 0, 0, 0], history: {} });
     saveState();
     haptic("success");
     document.getElementById("habitModal").classList.remove("open");

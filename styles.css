@@ -696,6 +696,120 @@ html, body {
 }
 .modal-backdrop.open { display: flex; }
 
+.modal-tall {
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* HABIT HISTORY CALENDAR */
+.hist-month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.hist-month-label {
+  font-family: "Manrope", "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  text-transform: capitalize;
+}
+.hist-stats {
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+.hist-stats .stat-cell {
+  padding: 12px 10px;
+}
+.hist-scroll {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.hist-habit-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+}
+.hist-habit-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.hist-habit-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hist-habit-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.hist-dow-row,
+.hist-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.hist-dow-row {
+  margin-bottom: 5px;
+}
+.hist-dow {
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-muted);
+  opacity: 0.75;
+}
+.hist-cell-empty {
+  height: 30px;
+}
+.hist-day {
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 100ms var(--ease);
+}
+.hist-day:active {
+  transform: scale(0.92);
+}
+.hist-day.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg-deep);
+  font-weight: 600;
+}
+.hist-day.today {
+  border-color: rgba(237, 237, 237, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(237, 237, 237, 0.25);
+}
+.hist-day.on.today {
+  border-color: #ededed;
+}
+.hist-day.future {
+  opacity: 0.35;
+}
+
 .modal {
   width: 100%;
   max-width: 520px;
