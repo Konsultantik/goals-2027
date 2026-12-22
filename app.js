@@ -265,6 +265,10 @@
           `<button class="hist-day ${isOn ? "on" : ""} ${isToday ? "today" : ""} ${isFuture ? "future" : ""}" data-hist-toggle="${h.id}:${iso}" aria-label="${iso}">${day}</button>`
         );
       }
+      // Always pad to 6 rows (42 cells) so the modal height never jumps across months
+      while (cells.length < 42) {
+        cells.push(`<div class="hist-cell-empty"></div>`);
+      }
 
       totalDone += hDone;
       totalPossible += elapsedDays;
