@@ -974,10 +974,10 @@ html, body {
 }
 .day-btn.anim-pop {
   z-index: 20;
-  animation: dayPress 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dayPress 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .day-btn.anim-pop .day-fill {
-  animation: fillFromCenter 560ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fillFromCenter 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .day-btn .day-star {
   position: absolute;
@@ -988,33 +988,31 @@ html, body {
   color: var(--accent);
   pointer-events: none;
   opacity: 0;
-  transform: translate3d(-50%, -50%, 0) scale(0.1) rotate(0deg);
+  transform: translate3d(-50%, -50%, 0) scale(0) rotate(0deg);
   will-change: transform, opacity;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   z-index: 30;
 }
 .day-btn.anim-pop .day-star {
-  animation: habitStarPop 1150ms cubic-bezier(0.25, 0.1, 0.25, 1) 100ms both;
+  animation: habitStarPop 760ms cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
 }
 @keyframes fillFromCenter {
-  0%   { transform: translate3d(-50%, -50%, 0) scale(0.05); opacity: 0.8; }
+  0%   { transform: translate3d(-50%, -50%, 0) scale(0.08); opacity: 0.7; }
+  65%  { transform: translate3d(-50%, -50%, 0) scale(1.04); opacity: 1; }
   100% { transform: translate3d(-50%, -50%, 0) scale(1.02); opacity: 1; }
 }
 @keyframes dayPress {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  30%  { transform: translate3d(0, 0, 0) scale(0.94); }
-  70%  { transform: translate3d(0, 0, 0) scale(1.02); }
+  25%  { transform: translate3d(0, 0, 0) scale(0.92); }
+  65%  { transform: translate3d(0, 0, 0) scale(1.05); }
   100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes habitStarPop {
-  0%   { transform: translate3d(-50%, -50%, 0) scale(0.2) rotate(0deg); opacity: 0; }
-  22%  { transform: translate3d(-50%, -148%, 0) scale(1.02) rotate(10deg); opacity: 0.92; }
-  34%  { transform: translate3d(-50%, -168%, 0) scale(1.06) rotate(16deg); opacity: 1; }
-  52%  { transform: translate3d(-50%, -174%, 0) scale(1.04) rotate(22deg); opacity: 1; }
-  68%  { transform: translate3d(-50%, -186%, 0) scale(0.96) rotate(30deg); opacity: 0.82; }
-  84%  { transform: translate3d(-50%, -212%, 0) scale(0.8) rotate(42deg); opacity: 0.36; }
-  100% { transform: translate3d(-50%, -238%, 0) scale(0.6) rotate(54deg); opacity: 0; }
+  0%   { transform: translate3d(-50%, -50%, 0) scale(0) rotate(0deg); opacity: 0; }
+  32%  { transform: translate3d(-50%, -175%, 0) scale(1.15) rotate(28deg); opacity: 1; }
+  58%  { transform: translate3d(-50%, -185%, 0) scale(1.02) rotate(36deg); opacity: 1; }
+  100% { transform: translate3d(-50%, -250%, 0) scale(0.55) rotate(68deg); opacity: 0; }
 }
 
 /* COUNTDOWN WIDGET */
