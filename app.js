@@ -1584,11 +1584,20 @@
   });
 
   document.getElementById("resetCleanBtn").addEventListener("click", () => {
-    state = getCleanState();
-    saveState();
-    document.getElementById("menuModal").classList.remove("open");
-    showToast(t().toastCleared);
-    render();
+    const doClear = () => {
+      state = getCleanState();
+      saveState();
+      document.getElementById("menuModal").classList.remove("open");
+      haptic("medium");
+      showToast(t().toastCleared);
+      render();
+    };
+    const msg = t().confirmClearAll;
+    if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast("6.2")) {
+      tg.showConfirm(msg, (ok) => { if (ok) doClear(); });
+    } else if (window.confirm(msg)) {
+      doClear();
+    }
   });
 
   document.getElementById("resetDemoBtn").addEventListener("click", () => {

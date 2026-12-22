@@ -99,6 +99,7 @@
       btnExport: "Скопировать копию JSON",
       btnResetDemo: "Загрузить базовый шаблон",
       btnResetClean: "Очистить всё",
+      confirmClearAll: "Точно удалить все цели, привычки и пополнения? Это действие нельзя отменить.",
       widgets: {
         capital: { title: "Копилка и цели по деньгам", desc: "Баланс, быстрые кнопки и прогресс финансовых целей" },
         chart: { title: "График роста капитала", desc: "Линия накоплений по датам из журнала" },
@@ -245,6 +246,7 @@
       btnExport: "Скопіювати копію JSON",
       btnResetDemo: "Завантажити базовий шаблон",
       btnResetClean: "Очистити все",
+      confirmClearAll: "Точно видалити всі цілі, звички та поповнення? Цю дію не можна скасувати.",
       widgets: {
         capital: { title: "Скарбничка та фінансові цілі", desc: "Баланс, швидкі кнопки та прогрес фінансових цілей" },
         chart: { title: "Графік росту капіталу", desc: "Лінія накопичень за датами з журналу" },
@@ -391,6 +393,7 @@
       btnExport: "Copy JSON backup",
       btnResetDemo: "Load starter template",
       btnResetClean: "Clear everything",
+      confirmClearAll: "Delete all goals, habits, and deposits? This cannot be undone.",
       widgets: {
         capital: { title: "Savings & money goals", desc: "Balance, quick actions, and financial goal progress" },
         chart: { title: "Capital growth chart", desc: "Cumulative line chart by deposit dates" },
@@ -537,6 +540,7 @@
       btnExport: "Kopiuj kopię JSON",
       btnResetDemo: "Załaduj szablon startowy",
       btnResetClean: "Wyczyść wszystko",
+      confirmClearAll: "Na pewno usunąć wszystkie cele, nawyki i wpłaty? Tej operacji nie można cofnąć.",
       widgets: {
         capital: { title: "Skarbonka i cele finansowe", desc: "Saldo, szybkie przyciski i postęp celów finansowych" },
         chart: { title: "Wykres wzrostu kapitału", desc: "Skumulowany wykres według dat wpłat" },
@@ -683,6 +687,7 @@
       btnExport: "Copia backup JSON",
       btnResetDemo: "Carica modello base",
       btnResetClean: "Cancella tutto",
+      confirmClearAll: "Eliminare tutti gli obiettivi, le abitudini e i depositi? Questa azione non può essere annullata.",
       widgets: {
         capital: { title: "Risparmi e obiettivi economici", desc: "Saldo, pulsanti rapidi e progresso finanziario" },
         chart: { title: "Grafico crescita capitale", desc: "Linea cumulativa per data di deposito" },
