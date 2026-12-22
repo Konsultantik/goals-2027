@@ -1033,6 +1033,8 @@ body {
   gap: 8px;
   max-height: 58vh;
   overflow-y: auto;
+  padding: 4px 6px;
+  margin: -4px -6px;
 }
 .picker-item {
   position: relative;
@@ -1099,8 +1101,7 @@ body {
 }
 @keyframes pickerPress {
   0%   { transform: translate3d(0, 0, 0) scale(1); }
-  30%  { transform: translate3d(0, 0, 0) scale(0.975); }
-  68%  { transform: translate3d(0, 0, 0) scale(1.015); }
+  35%  { transform: translate3d(0, 0, 0) scale(0.975); }
   100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 @keyframes pickerUnpress {
