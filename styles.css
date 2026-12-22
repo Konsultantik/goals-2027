@@ -1130,6 +1130,9 @@ body {
   font-size: 12px;
   color: var(--text-muted);
   flex-shrink: 0;
+  width: 72px;
+  text-align: right;
+  white-space: nowrap;
 }
 .picker-item.added .picker-state { color: var(--accent); }
 
