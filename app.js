@@ -433,7 +433,7 @@
     return {
       lang: "auto",
       currency: I18N.defaultCurrencyForLang(autoLang),
-      widgets: [],
+      widgets: ["capital"],
       categories: DEFAULT_CAT_KEYS.map((k) => dict.cats[k]),
       deposits: [],
       goals: dict.defaultGoals.map((g) => ({
