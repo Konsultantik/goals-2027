@@ -1035,6 +1035,7 @@ body {
   overflow-y: auto;
 }
 .picker-item {
+  position: relative;
   width: 100%;
   display: flex;
   align-items: center;
@@ -1046,13 +1047,66 @@ body {
   color: var(--text);
   text-align: left;
   cursor: pointer;
+  overflow: visible;
+  z-index: 1;
   font-family: "Inter", sans-serif;
-  transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  transition: border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.picker-item:hover { background: var(--raised); border-color: var(--border-strong); }
+.picker-item .picker-fill-clip {
+  position: absolute;
+  inset: -1px;
+  border-radius: 12px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.picker-item .picker-fill {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 130%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--accent-dim);
+  transform: translate3d(-50%, -50%, 0) scale(0);
+  opacity: 0;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.picker-item:hover { border-color: var(--border-strong); }
 .picker-item.added {
   border-color: rgba(76, 195, 138, 0.35);
-  background: var(--accent-dim);
+}
+.picker-item.added .picker-fill {
+  transform: translate3d(-50%, -50%, 0) scale(1.02);
+  opacity: 1;
+}
+.picker-item.anim-pop {
+  z-index: 20;
+  animation: pickerPress 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.picker-item.anim-pop .picker-fill {
+  animation: fillFromCenter 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.picker-item.anim-unpop {
+  animation: pickerUnpress 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.picker-item.anim-unpop .picker-fill {
+  animation: drainToCenter 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes pickerPress {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  30%  { transform: translate3d(0, 0, 0) scale(0.975); }
+  68%  { transform: translate3d(0, 0, 0) scale(1.015); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes pickerUnpress {
+  0%   { transform: translate3d(0, 0, 0) scale(1); }
+  35%  { transform: translate3d(0, 0, 0) scale(0.98); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
 }
 .picker-icon {
   width: 36px;

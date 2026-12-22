@@ -953,6 +953,7 @@
       const wt = d.widgets[w.id] || w;
       return `
         <button class="picker-item ${added ? "added" : ""}" data-toggle-widget="${w.id}">
+          <span class="picker-fill-clip"><span class="picker-fill"></span></span>
           <div class="picker-icon">${w.icon}</div>
           <div class="picker-body">
             <div class="picker-title">${escapeHtml(wt.title)}</div>
@@ -1202,16 +1203,72 @@
     const togWidget = el.closest("[data-toggle-widget]");
     if (togWidget) {
       const wid = togWidget.dataset.toggleWidget;
-      if (state.widgets.includes(wid)) {
-        state.widgets = state.widgets.filter((x) => x !== wid);
-        showToast(t().toastWidgetRemoved);
-      } else {
+      const isAdding = !state.widgets.includes(wid);
+      if (isAdding) {
         state.widgets.push(wid);
+        haptic("success");
         showToast(t().toastWidgetAdded);
+      } else {
+        state.widgets = state.widgets.filter((x) => x !== wid);
+        haptic("light");
+        showToast(t().toastWidgetRemoved);
       }
-      saveState();
-      haptic("light");
-      return render();
+
+      // Animate this row in-place so rapid multi-taps all play independently
+      togWidget.classList.toggle("added", isAdding);
+      const stateEl = togWidget.querySelector(".picker-state");
+      if (stateEl) stateEl.textContent = isAdding ? t().widgetAdded : "+";
+      togWidget.classList.remove("anim-pop", "anim-unpop");
+      void togWidget.offsetWidth;
+      if (isAdding) {
+        togWidget.classList.add("anim-pop");
+        spawnHabitStar(stateEl || togWidget);
+        const fillEl = togWidget.querySelector(".picker-fill");
+        if (fillEl) {
+          fillEl.addEventListener("animationend", () => {
+            togWidget.classList.remove("anim-pop");
+          }, { once: true });
+        }
+      } else {
+        togWidget.classList.add("anim-unpop");
+        const fillEl = togWidget.querySelector(".picker-fill");
+        if (fillEl) {
+          fillEl.addEventListener("animationend", () => {
+            togWidget.classList.remove("anim-unpop");
+          }, { once: true });
+        }
+      }
+
+      // Update home board & widget counter without rebuilding the open picker list
+      const wStat = document.getElementById("widgetsCountStat");
+      if (wStat) wStat.textContent = `${state.widgets.length} / ${WIDGET_CATALOG.length}`;
+      const cap = getCapital();
+      const depCount = state.deposits.length;
+      const board = document.getElementById("widgetsBoard");
+      if (board) {
+        const d = t();
+        if (state.widgets.length === 0) {
+          board.innerHTML = `
+            <button class="empty-slot" data-open-picker="1">
+              <span class="slot-plus">${PLUS_SVG}</span>
+              <span class="slot-title">${escapeHtml(d.slotTitle)}</span>
+              <span class="slot-sub">${escapeHtml(d.slotSub1)}</span>
+            </button>
+            <button class="empty-slot" data-open-picker="1">
+              <span class="slot-plus">${PLUS_SVG}</span>
+              <span class="slot-title">${escapeHtml(d.slotTitle)}</span>
+              <span class="slot-sub">${escapeHtml(d.slotSub2)}</span>
+            </button>`;
+        } else {
+          const cards = state.widgets.map((id) => renderWidgetHtml(id, cap, depCount, 0)).join("");
+          const addMore = state.widgets.length < WIDGET_CATALOG.length
+            ? `<button class="empty-slot compact" data-open-picker="1"><span class="slot-plus">${PLUS_SVG}</span><span class="slot-title">${escapeHtml(d.slotTitle)}</span></button>`
+            : "";
+          board.innerHTML = cards + addMore;
+        }
+      }
+      setTimeout(saveState, 0);
+      return;
     }
 
     const remWidget = el.closest("[data-remove-widget]");
