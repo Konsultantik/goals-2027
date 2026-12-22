@@ -1,3 +1,19 @@
+@font-face {
+  font-family: "Benzin";
+  src: url("fonts/benzin-regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Benzin";
+  src: url("fonts/benzin-semibold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Unslop graphite system — inspired by unslop by Damir Sokolovsky (@heydamir), CC BY 4.0 */
 :root {
   --bg-deep: #0f0f10;
@@ -33,15 +49,16 @@ html, body {
   min-height: 100%;
   background-color: var(--bg);
   color: var(--text);
-  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 14px;
-  line-height: 20px;
+  font-family: "Benzin", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
+  font-size: 13px;
+  line-height: 19px;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
 
 .mono {
-  font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "Benzin", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -67,9 +84,9 @@ html, body {
 }
 
 .brand {
-  font-size: 24px;
-  line-height: 28px;
-  font-weight: 500;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 600;
   color: var(--text);
 }
 
@@ -129,9 +146,9 @@ html, body {
   margin-bottom: 8px;
 }
 .stat-figure {
-  font-size: 18px;
-  line-height: 22px;
-  font-weight: 500;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
   color: var(--text);
 }
 .stat-figure.positive { color: var(--accent); }
@@ -154,9 +171,9 @@ html, body {
 }
 
 .card-title {
-  font-size: 15px;
-  line-height: 20px;
-  font-weight: 500;
+  font-size: 14px;
+  line-height: 19px;
+  font-weight: 600;
   color: var(--text);
 }
 
@@ -177,9 +194,9 @@ html, body {
 }
 
 .capital-figure {
-  font-size: 32px;
-  line-height: 36px;
-  font-weight: 500;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
   color: var(--text);
   margin-top: 4px;
   letter-spacing: -0.01em;
@@ -227,8 +244,8 @@ html, body {
   margin-bottom: 20px;
 }
 .quick-row .ctrl-btn {
-  padding: 0 6px;
-  font-size: 12px;
+  padding: 0 4px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -239,9 +256,9 @@ html, body {
   border: 1px solid var(--border);
   background: var(--raised);
   color: var(--text);
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 13px;
-  font-weight: 500;
+  font-family: "Benzin", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
   cursor: pointer;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
@@ -308,9 +325,9 @@ html, body {
 
 /* CHART */
 .chart-delta {
-  font-size: 13px;
+  font-size: 12px;
   line-height: 18px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--accent);
 }
 .chart-wrap {
@@ -331,17 +348,18 @@ html, body {
   margin-bottom: 16px;
 }
 .page-title {
-  font-size: 20px;
-  line-height: 24px;
-  font-weight: 500;
+  font-size: 18px;
+  line-height: 23px;
+  font-weight: 600;
   color: var(--text);
 }
 .text-link {
   background: none;
   border: none;
   color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
+  font-family: "Benzin", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
   cursor: pointer;
   padding: 2px 0;
   transition: color 140ms var(--ease);
@@ -367,8 +385,8 @@ html, body {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-secondary);
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 13px;
+  font-family: "Benzin", sans-serif;
+  font-size: 11px;
   font-weight: 400;
   cursor: pointer;
   transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
@@ -389,9 +407,9 @@ html, body {
 }
 
 .cat-label {
-  font-size: 12px;
+  font-size: 11px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
   margin: 16px 0 4px;
 }
@@ -427,9 +445,9 @@ html, body {
   margin-bottom: 8px;
 }
 .done-section-title {
-  font-size: 12px;
+  font-size: 11px;
   line-height: 16px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-muted);
 }
 .done-count {
@@ -586,9 +604,9 @@ html, body {
   gap: 12px;
 }
 .dep-amt {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 400;
   color: var(--accent);
 }
 
@@ -618,9 +636,9 @@ html, body {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 12px;
-  font-weight: 500;
+  font-family: "Benzin", sans-serif;
+  font-size: 10px;
+  font-weight: 400;
   cursor: pointer;
   transition: color 140ms var(--ease), background-color 140ms var(--ease);
 }
@@ -664,9 +682,9 @@ html, body {
   margin-bottom: 16px;
 }
 .modal-head h3 {
-  font-size: 16px;
+  font-size: 15px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .form { display: flex; flex-direction: column; gap: 12px; }
@@ -684,8 +702,9 @@ html, body {
   background: var(--raised);
   color: var(--text);
   padding: 0 12px;
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 14px;
+  font-family: "Benzin", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
   outline: none;
   transition: border-color 140ms var(--ease);
 }
@@ -697,9 +716,9 @@ html, body {
   height: 44px;
   border-radius: var(--r-ctrl);
   border: 1px solid transparent;
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 14px;
-  font-weight: 500;
+  font-family: "Benzin", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
   cursor: pointer;
   transition: background-color 140ms var(--ease), transform 120ms var(--ease);
 }
@@ -786,7 +805,7 @@ html, body {
   gap: 8px;
   padding: 24px 16px;
   cursor: pointer;
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Benzin", sans-serif;
   transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
 }
 .empty-slot.compact {
@@ -816,9 +835,9 @@ html, body {
   border-radius: 8px;
 }
 .slot-title {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
+  font-size: 13px;
+  line-height: 19px;
+  font-weight: 600;
   color: var(--text);
 }
 .slot-sub {
@@ -853,7 +872,7 @@ html, body {
   color: var(--text);
   text-align: left;
   cursor: pointer;
-  font-family: "IBM Plex Sans", sans-serif;
+  font-family: "Benzin", sans-serif;
   transition: background-color 140ms var(--ease), border-color 140ms var(--ease);
 }
 .picker-item:hover { background: var(--raised); border-color: var(--border-strong); }
@@ -877,7 +896,7 @@ html, body {
   border-color: rgba(76, 195, 138, 0.35);
 }
 .picker-body { flex: 1; min-width: 0; }
-.picker-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.picker-title { font-size: 13px; font-weight: 600; color: var(--text); }
 .picker-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
 .picker-state {
   font-size: 12px;
@@ -906,8 +925,8 @@ html, body {
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text-muted);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 11px;
+  font-family: "Benzin", sans-serif;
+  font-size: 10px;
   cursor: pointer;
   transition: background-color 120ms var(--ease), color 120ms var(--ease), border-color 120ms var(--ease);
 }
@@ -915,7 +934,7 @@ html, body {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--bg-deep);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* COUNTDOWN WIDGET */
@@ -926,9 +945,9 @@ html, body {
   gap: 12px;
 }
 .cd-days {
-  font-size: 32px;
-  line-height: 36px;
-  font-weight: 500;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
   color: var(--text);
 }
 .cd-unit {
@@ -964,8 +983,9 @@ html, body {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 13px;
-  font-weight: 500;
+  font-family: "Benzin", sans-serif;
+  font-size: 12px;
+  font-weight: 400;
   cursor: pointer;
   outline: none;
   transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
@@ -991,7 +1011,9 @@ html, body {
   background: var(--raised);
   color: var(--text);
   padding: 0 10px;
-  font-size: 14px;
+  font-family: "Benzin", sans-serif;
+  font-size: 13px;
+  font-weight: 400;
   outline: none;
 }
 .dep-cur-select:focus { border-color: var(--accent); }
