@@ -849,7 +849,7 @@
     const moveBtns = state.widgets.length > 1
       ? `<button class="move-btn" data-move-widget="${id}:up" ${wIdx <= 0 ? "disabled" : ""} aria-label="Up">${UP_SVG}</button><button class="move-btn" data-move-widget="${id}:down" ${wIdx >= state.widgets.length - 1 ? "disabled" : ""} aria-label="Down">${DOWN_SVG}</button>`
       : "";
-    const removeBtn = `${moveBtns}<button class="del-btn" data-remove-widget="${id}" aria-label="${escapeHtml(d.ariaRemoveWidget)}">${CLOSE_SVG}</button>`;
+    const ctrls = `<div class="widget-ctrl-group">${moveBtns}<button class="del-btn" data-remove-widget="${id}" aria-label="${escapeHtml(d.ariaRemoveWidget)}">${CLOSE_SVG}</button></div>`;
 
     if (id === "capital") {
       const capGoals = state.goals.filter((g) => g.auto === "capital" && g.target > 0).sort((a, b) => a.target - b.target);
@@ -871,20 +871,20 @@
       const circ = 163.36;
       return `
         <section class="card capital-card" data-widget-id="${id}">
-          <div class="capital-top">
+          <div class="widget-top-bar">
+            <div class="card-sub">${escapeHtml(d.capToday)}</div>
+            ${ctrls}
+          </div>
+          <div class="capital-top" style="margin-top:-6px">
             <div>
-              <div class="card-sub">${escapeHtml(d.capToday)}</div>
               <div class="capital-figure mono">${fmtEur(cap)}</div>
             </div>
-            <div class="widget-actions">
-              <div class="ring-compact">
-                <svg class="progress-ring" viewBox="0 0 64 64">
-                  <circle class="ring-bg" cx="32" cy="32" r="26" />
-                  <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - capRingPct / 100)).toFixed(2)}" />
-                </svg>
-                <span class="ring-dot mono">${Math.round(capRingPct)}%</span>
-              </div>
-              ${removeBtn}
+            <div class="ring-compact">
+              <svg class="progress-ring" viewBox="0 0 64 64">
+                <circle class="ring-bg" cx="32" cy="32" r="26" />
+                <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - capRingPct / 100)).toFixed(2)}" />
+              </svg>
+              <span class="ring-dot mono">${Math.round(capRingPct)}%</span>
             </div>
           </div>
           <div class="quick-row">
@@ -901,15 +901,13 @@
       const ch = buildChartSvg();
       return `
         <section class="card chart-card" data-widget-id="${id}">
-          <div class="card-head">
-            <div>
-              <h2 class="card-title">${escapeHtml(d.chartTitle)}</h2>
-              <div class="card-sub">${escapeHtml(d.chartSub)}</div>
-            </div>
-            <div class="widget-actions">
-              <div class="chart-delta mono">${ch.delta}</div>
-              ${removeBtn}
-            </div>
+          <div class="widget-top-bar">
+            <h2 class="card-title">${escapeHtml(d.chartTitle)}</h2>
+            ${ctrls}
+          </div>
+          <div class="widget-sub-bar">
+            <div class="card-sub" style="margin-top:0">${escapeHtml(d.chartSub)}</div>
+            <div class="chart-delta mono">${ch.delta}</div>
           </div>
           <div class="chart-wrap">${ch.html}</div>
         </section>`;
@@ -933,12 +931,13 @@
         : `<div class="empty-state">${escapeHtml(d.emptyFocus)}</div>`;
       return `
         <section class="card" data-widget-id="${id}">
-          <div class="card-head">
+          <div class="widget-top-bar">
             <h2 class="card-title">${escapeHtml(d.focusTitle)}</h2>
-            <div class="widget-actions">
-              <button class="text-link" data-jump="goals">${escapeHtml(d.btnAll)}</button>
-              ${removeBtn}
-            </div>
+            ${ctrls}
+          </div>
+          <div class="widget-sub-bar">
+            <span class="card-sub" style="margin-top:0"></span>
+            <button class="text-link" data-jump="goals">${escapeHtml(d.btnAll)}</button>
           </div>
           <div class="list-stack">${body}</div>
         </section>`;
@@ -968,9 +967,9 @@
         : `<div class="empty-state">${escapeHtml(d.emptyCatProg)}</div>`;
       return `
         <section class="card" data-widget-id="${id}">
-          <div class="card-head">
+          <div class="widget-top-bar">
             <h2 class="card-title">${escapeHtml(d.catProgTitle)}</h2>
-            ${removeBtn}
+            ${ctrls}
           </div>
           ${body}
         </section>`;
@@ -1001,13 +1000,13 @@
         : `<div class="empty-state">${escapeHtml(d.emptyHabits)}</div>`;
       return `
         <section class="card" data-widget-id="${id}">
-          <div class="card-head">
+          <div class="widget-top-bar">
             <h2 class="card-title">${escapeHtml(d.habitsTitle)}</h2>
-            <div class="widget-actions">
-              <button class="text-link" data-open-habit-history="1">${escapeHtml(d.btnHistory)}</button>
-              <button class="text-link" data-open-habit="1">${escapeHtml(d.btnAdd)}</button>
-              ${removeBtn}
-            </div>
+            ${ctrls}
+          </div>
+          <div class="widget-sub-bar">
+            <button class="text-link" data-open-habit-history="1">${escapeHtml(d.btnHistory)}</button>
+            <button class="text-link" data-open-habit="1">${escapeHtml(d.btnAdd)}</button>
           </div>
           ${body}
         </section>`;
@@ -1020,15 +1019,13 @@
       const unit = diff >= 0 ? d.daysLeft : d.daysPassed;
       return `
         <section class="card" data-widget-id="${id}">
-          <div class="card-head" style="margin-bottom:8px">
-            <div>
-              <h2 class="card-title">${escapeHtml(cd.label)}</h2>
-              <div class="card-sub mono">${fmtDateRu(cd.date)}</div>
-            </div>
-            <div class="widget-actions">
-              <button class="text-link" data-open-countdown="1">${escapeHtml(d.btnEdit)}</button>
-              ${removeBtn}
-            </div>
+          <div class="widget-top-bar">
+            <h2 class="card-title">${escapeHtml(cd.label)}</h2>
+            ${ctrls}
+          </div>
+          <div class="widget-sub-bar" style="margin-bottom:8px">
+            <div class="card-sub mono" style="margin-top:0">${fmtDateRu(cd.date)}</div>
+            <button class="text-link" data-open-countdown="1">${escapeHtml(d.btnEdit)}</button>
           </div>
           <div class="cd-row">
             <div><span class="cd-days mono">${val}</span><span class="cd-unit">${escapeHtml(unit)}</span></div>
