@@ -62,18 +62,8 @@
     },
   ];
 
-  const WEEK_DAYS = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-  const DEFAULT_CATEGORIES = [
-    "Финансы",
-    "Карьера",
-    "Проекты",
-    "Здоровье",
-    "Развитие",
-    "Путешествия",
-    "Отношения",
-    "Покупки",
-  ];
-  const CAPITAL_CATS = ["Финансы", "Капитал"];
+  const I18N = window.I18N;
+  const DEFAULT_CAT_KEYS = ["finance", "career", "projects", "health", "growth", "travel", "relationships", "purchases"];
   const CURRENCIES = ["$", "€", "₴", "₽", "zł", "£"];
   const CUR_CODES = { "$": "USD", "€": "EUR", "₴": "UAH", "₽": "RUB", "zł": "PLN", "£": "GBP" };
   const QUICK_PRESETS = {
@@ -131,63 +121,104 @@
     return convertAmount(d.amount, origCur, cur());
   }
 
+  function activeLang() {
+    if (state && state.lang && state.lang !== "auto" && I18N.SUPPORTED_LANGS.includes(state.lang)) {
+      return state.lang;
+    }
+    return I18N.detectTelegramLang();
+  }
+
+  function t() {
+    return I18N.DICT[activeLang()] || I18N.DICT.en;
+  }
+
+  function locale() {
+    return I18N.LOCALES[activeLang()] || "en-US";
+  }
+
+  function isCapitalCat(cat) {
+    return I18N.CATEGORY_KEYS[String(cat || "").trim()] === "finance";
+  }
+
+  function catDisplayName(cat) {
+    const key = I18N.CATEGORY_KEYS[String(cat || "").trim()];
+    if (key && t().cats[key]) return t().cats[key];
+    return String(cat || "");
+  }
+
+  function defaultCatList() {
+    return DEFAULT_CAT_KEYS.map((k) => t().cats[k]);
+  }
+
   // Clean public start: empty widget slots so every user builds their own dashboard
   function getDefaultState() {
+    const autoLang = I18N.detectTelegramLang();
+    const dict = I18N.DICT[autoLang] || I18N.DICT.en;
     return {
-      currency: "$",
+      lang: "auto",
+      currency: I18N.defaultCurrencyForLang(autoLang),
       widgets: [],
-      categories: [...DEFAULT_CATEGORIES],
+      categories: DEFAULT_CAT_KEYS.map((k) => dict.cats[k]),
       deposits: [],
-      goals: [
-        { id: "g1", cat: "Проекты", title: "Обновить портфолио или резюме", current: 0, target: 3, unit: "этап.", done: false },
-        { id: "g2", cat: "Финансы", title: "Выйти на новый уровень дохода", done: false },
-        { id: "g3", cat: "Развитие", title: "Пройти новый курс или навык", done: false },
-        { id: "g4", cat: "Здоровье", title: "Стабильно тренироваться весь год", current: 0, target: 48, unit: "нед.", done: false },
-      ],
+      goals: dict.defaultGoals.map((g) => ({
+        id: g.id,
+        cat: dict.cats[g.catKey],
+        title: g.title,
+        current: g.current,
+        target: g.target,
+        unit: g.unit,
+        done: g.done,
+      })),
       habits: [
-        { id: "h1", title: "Тренировка", days: [0, 0, 0, 0, 0, 0, 0] },
+        { id: "h1", title: dict.defaultHabitTitle, days: [0, 0, 0, 0, 0, 0, 0] },
       ],
-      countdown: { label: "Новый год 2027", date: "2027-01-01" },
+      countdown: { label: dict.defaultCountdownLabel, date: "2027-01-01" },
     };
   }
 
   function getCleanState() {
+    const keepLang = state && state.lang ? state.lang : "auto";
+    const dict = t();
     return {
-      currency: "$",
+      lang: keepLang,
+      currency: state && state.currency ? state.currency : I18N.defaultCurrencyForLang(activeLang()),
       widgets: [],
-      categories: [...DEFAULT_CATEGORIES],
+      categories: DEFAULT_CAT_KEYS.map((k) => dict.cats[k]),
       deposits: [],
       goals: [],
       habits: [],
-      countdown: { label: "Новый год 2027", date: "2027-01-01" },
+      countdown: { label: dict.defaultCountdownLabel, date: "2027-01-01" },
     };
   }
 
   let state = getDefaultState();
-  let activeFilter = "Все";
+  let activeFilter = "__all__";
   let editingGoalId = null;
 
   function normalizeState(s) {
-    const base = getDefaultState();
-    const goals = Array.isArray(s.goals) ? s.goals : base.goals;
-    const rawCats = Array.isArray(s.categories) && s.categories.length ? s.categories : DEFAULT_CATEGORIES;
+    const lang = (s.lang === "auto" || I18N.SUPPORTED_LANGS.includes(s.lang)) ? s.lang : "auto";
+    const dict = I18N.DICT[lang === "auto" ? I18N.detectTelegramLang() : lang] || I18N.DICT.en;
+    const baseCats = DEFAULT_CAT_KEYS.map((k) => dict.cats[k]);
+    const goals = Array.isArray(s.goals) ? s.goals : [];
+    const rawCats = Array.isArray(s.categories) && s.categories.length ? s.categories : baseCats;
     const cats = Array.from(new Set([
       ...rawCats.map((c) => String(c || "").trim()).filter(Boolean),
       ...goals.map((g) => String(g.cat || "").trim()).filter(Boolean),
     ]));
     return {
+      lang,
       currency: CURRENCIES.includes(s.currency) ? s.currency : "$",
       widgets: Array.isArray(s.widgets) ? s.widgets : [],
-      categories: cats.length ? cats : [...DEFAULT_CATEGORIES],
+      categories: cats.length ? cats : baseCats,
       deposits: Array.isArray(s.deposits) ? s.deposits : [],
       goals,
-      habits: Array.isArray(s.habits) ? s.habits : base.habits,
-      countdown: s.countdown && s.countdown.date ? s.countdown : base.countdown,
+      habits: Array.isArray(s.habits) ? s.habits : [],
+      countdown: s.countdown && s.countdown.date ? s.countdown : { label: dict.defaultCountdownLabel, date: "2027-01-01" },
     };
   }
 
   function getAllCategories() {
-    const fromState = Array.isArray(state.categories) ? state.categories : DEFAULT_CATEGORIES;
+    const fromState = Array.isArray(state.categories) ? state.categories : defaultCatList();
     const fromGoals = state.goals.map((g) => g.cat).filter(Boolean);
     return Array.from(new Set([...fromState, ...fromGoals]));
   }
@@ -199,10 +230,11 @@
     if (!sel) return;
     const cats = getAllCategories();
     sel.innerHTML = cats.map((c) => {
-      const label = c === "Финансы" ? "Финансы (авто-привязка к копилке)" : c;
+      const display = catDisplayName(c);
+      const label = isCapitalCat(c) ? display + t().catFinanceHintSuffix : display;
       return `<option value="${escapeHtml(c)}">${escapeHtml(label)}</option>`;
     }).join("")
-      + `<option value="__custom__">+ Своя категория...</option>`;
+      + `<option value="__custom__">${escapeHtml(t().catCustomOption)}</option>`;
     if (selected && cats.includes(selected)) sel.value = selected;
     else if (cats.length) sel.value = cats[0];
     if (customWrap) customWrap.style.display = "none";
@@ -214,7 +246,84 @@
     const sel = document.getElementById("goalCategory");
     const hint = document.getElementById("catHint");
     if (!sel || !hint) return;
-    hint.style.display = CAPITAL_CATS.includes(sel.value) ? "block" : "none";
+    hint.style.display = isCapitalCat(sel.value) ? "block" : "none";
+  }
+
+  function applyStaticI18n() {
+    const d = t();
+    document.documentElement.lang = activeLang();
+    document.title = d.appTitle;
+
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
+
+    setText("appBrand", d.appTitle);
+    const menuBtn = document.getElementById("menuBtn");
+    if (menuBtn) { menuBtn.setAttribute("aria-label", d.settings); menuBtn.setAttribute("title", d.settings); }
+
+    setText("lblStatYear", d.statYearProgress);
+    setText("lblStatGoals", d.statGoals);
+    setText("lblStatWidgets", d.statWidgets);
+    setText("lblGoalsTitle", d.goalsTitle);
+    setText("openGoalModalBtn", d.btnAdd);
+    setText("lblCapitalTitle", d.capitalTitle);
+    setText("openDepositModalBtn", d.btnDeposit);
+    setText("lblStatRecords", d.statRecords);
+    setText("lblStatAvg", d.statAvgStep);
+    setText("lblStatTotal", d.statTotal);
+    setText("navLblOverview", d.navOverview);
+    setText("navLblGoals", d.navGoals);
+    setText("navLblCapital", d.navCapital);
+
+    setText("widgetPickerTitle", d.widgetPickerTitle);
+    setText("widgetPickerSub", d.widgetPickerSub);
+
+    setText("depModalTitle", d.depositModalTitle);
+    setText("depAmountLabel", d.labelAmount);
+    setText("depNoteLabel", d.labelNote);
+    setPh("depNote", d.placeholderNote);
+    setText("depDateLabel", d.labelDate);
+    setText("depSaveBtn", d.btnSave);
+
+    setText("goalTitleLabel", d.labelName);
+    setPh("goalTitle", d.placeholderGoal);
+    setText("goalCatLabel", d.labelCategory);
+    setText("catHint", d.catHint);
+    setText("goalCustomCatLabel", d.labelCustomCat);
+    setPh("goalCategoryCustom", d.placeholderCustomCat);
+    setText("goalTargetLabel", d.labelTargetNum);
+    setText("goalUnitLabel", d.labelUnit);
+    setPh("goalUnit", d.placeholderUnit);
+    setText("goalSaveBtn", d.btnSave);
+
+    setText("habitModalTitle", d.habitModalTitle);
+    setText("habitTitleLabel", d.labelName);
+    setPh("habitTitle", d.placeholderHabit);
+    setText("habitSaveBtn", d.btnAddHabit);
+
+    setText("cdModalTitle", d.countdownModalTitle);
+    setText("cdLabelText", d.labelEvent);
+    setPh("cdLabel", d.placeholderEvent);
+    setText("cdDateText", d.labelDate);
+    setText("cdSaveBtn", d.btnSave);
+
+    setText("menuModalTitle", d.settings);
+    setText("lblSettingsLang", d.labelLanguage);
+    setText("lblSettingsCurrency", d.labelMainCurrency);
+    setText("lblSettingsRates", d.labelRates);
+    setText("lblSettingsStorage", d.labelStorage);
+    setText("settingsStorageNote", d.storageNote);
+    setText("exportBtn", d.btnExport);
+    setText("resetDemoBtn", d.btnResetDemo);
+    setText("resetCleanBtn", d.btnResetClean);
+
+    const langSel = document.getElementById("settingsLanguageSelect");
+    if (langSel) {
+      const autoOpt = langSel.querySelector('option[value="auto"]');
+      if (autoOpt) autoOpt.textContent = d.langAuto;
+      langSel.value = state.lang || "auto";
+    }
+    document.querySelectorAll("[data-close]").forEach((btn) => btn.setAttribute("aria-label", d.close));
   }
 
   function loadState(cb) {
@@ -251,7 +360,7 @@
   }
 
   function fmtEur(n) {
-    return Math.round(Number(n || 0)).toLocaleString("ru-RU") + " " + cur();
+    return Math.round(Number(n || 0)).toLocaleString(locale()) + " " + cur();
   }
 
   function fmtDateRu(iso) {
@@ -295,18 +404,18 @@
     const end2027 = new Date("2028-01-01T00:00:00");
     const badge = document.getElementById("countdownBadge");
     if (now < target) {
-      badge.textContent = `До 2027 года ${Math.ceil((target - now) / 86400000)} дн.`;
+      badge.textContent = t().countdownBefore(Math.ceil((target - now) / 86400000));
     } else if (now < end2027) {
-      badge.textContent = `2027 · осталось ${Math.ceil((end2027 - now) / 86400000)} дн.`;
+      badge.textContent = t().countdownDuring(Math.ceil((end2027 - now) / 86400000));
     } else {
-      badge.textContent = "Итоги 2027";
+      badge.textContent = t().countdownDone;
     }
   }
 
   function buildChartSvg() {
     const sorted = [...state.deposits].sort((a, b) => a.date.localeCompare(b.date));
     if (sorted.length === 0) {
-      return { delta: "+0 " + cur(), html: `<div class="empty-state">Добавьте первое пополнение, чтобы увидеть график</div>` };
+      return { delta: "+0 " + cur(), html: `<div class="empty-state">${escapeHtml(t().emptyChart)}</div>` };
     }
     const byDate = {};
     sorted.forEach((d) => { byDate[d.date] = (byDate[d.date] || 0) + depositAmountInMain(d); });
@@ -366,7 +475,8 @@
   }
 
   function renderWidgetHtml(id, cap, depCount, overall) {
-    const removeBtn = `<button class="del-btn" data-remove-widget="${id}" aria-label="Убрать виджет">${CLOSE_SVG}</button>`;
+    const d = t();
+    const removeBtn = `<button class="del-btn" data-remove-widget="${id}" aria-label="${escapeHtml(d.ariaRemoveWidget)}">${CLOSE_SVG}</button>`;
 
     if (id === "capital") {
       const capGoals = state.goals.filter((g) => g.auto === "capital" && g.target > 0).sort((a, b) => a.target - b.target);
@@ -384,17 +494,17 @@
                 <div class="bar-track"><div class="bar-fill ${idx === 0 ? "lead" : ""}" style="width:${p.toFixed(1)}%"></div></div>
               </div>`;
           }).join("")
-        : `<div class="ms-empty"><span>Финансовые цели пока не заданы</span><button class="text-link" data-open-cap-goal="1">Добавить</button></div>`;
+        : `<div class="ms-empty"><span>${escapeHtml(d.emptyCapGoals)}</span><button class="text-link" data-open-cap-goal="1">${escapeHtml(d.btnAdd)}</button></div>`;
       const circ = 163.36;
       return `
         <section class="card capital-card">
           <div class="capital-top">
             <div>
-              <div class="card-sub">Капитал на сегодня</div>
+              <div class="card-sub">${escapeHtml(d.capToday)}</div>
               <div class="capital-figure mono">${fmtEur(cap)}</div>
             </div>
             <div class="widget-actions">
-              <div class="ring-compact" aria-label="Прогресс финансовых целей">
+              <div class="ring-compact">
                 <svg class="progress-ring" viewBox="0 0 64 64">
                   <circle class="ring-bg" cx="32" cy="32" r="26" />
                   <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - capRingPct / 100)).toFixed(2)}" />
@@ -406,9 +516,9 @@
           </div>
           <div class="quick-row">
             ${(QUICK_PRESETS[cur()] || [10, 20, 50]).map((amt) =>
-              `<button class="ctrl-btn" data-quick="${amt}">+${amt.toLocaleString("ru-RU")} ${cur()}</button>`
+              `<button class="ctrl-btn" data-quick="${amt}">+${amt.toLocaleString(locale())} ${cur()}</button>`
             ).join("")}
-            <button class="ctrl-btn primary" data-open-deposit="1">Другая</button>
+            <button class="ctrl-btn primary" data-open-deposit="1">${escapeHtml(d.btnOther)}</button>
           </div>
           <div class="milestones">${msHtml}</div>
         </section>`;
@@ -420,8 +530,8 @@
         <section class="card chart-card">
           <div class="card-head">
             <div>
-              <h2 class="card-title">Рост капитала</h2>
-              <div class="card-sub">Накопительный итог по датам</div>
+              <h2 class="card-title">${escapeHtml(d.chartTitle)}</h2>
+              <div class="card-sub">${escapeHtml(d.chartSub)}</div>
             </div>
             <div class="widget-actions">
               <div class="chart-delta mono">${ch.delta}</div>
@@ -437,23 +547,23 @@
       const body = focus.length
         ? focus.map((g) => {
             const pr = goalProgress(g, cap, depCount);
-            const sub = g.target ? `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}` : g.cat;
+            const sub = g.target ? `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString(locale())} ${g.unit || ""}` : catDisplayName(g.cat);
             return `
               <div class="goal-row">
-                <button class="check-btn" data-toggle="${g.id}" aria-label="Отметить"></button>
+                <button class="check-btn" data-toggle="${g.id}" aria-label="${escapeHtml(d.ariaMark)}"></button>
                 <div class="goal-body">
                   <div class="goal-title">${escapeHtml(g.title)}</div>
                   <div class="goal-prog-txt mono" style="margin-top:4px">${escapeHtml(sub)}</div>
                 </div>
               </div>`;
           }).join("")
-        : `<div class="empty-state">Все цели отмечены выполненными</div>`;
+        : `<div class="empty-state">${escapeHtml(d.emptyFocus)}</div>`;
       return `
         <section class="card">
           <div class="card-head">
-            <h2 class="card-title">Следующие шаги</h2>
+            <h2 class="card-title">${escapeHtml(d.focusTitle)}</h2>
             <div class="widget-actions">
-              <button class="text-link" data-jump="goals">Все</button>
+              <button class="text-link" data-jump="goals">${escapeHtml(d.btnAll)}</button>
               ${removeBtn}
             </div>
           </div>
@@ -476,17 +586,17 @@
             return `
               <div class="ms-item">
                 <div class="ms-top">
-                  <span class="ms-name">${escapeHtml(k)}</span>
+                  <span class="ms-name">${escapeHtml(catDisplayName(k))}</span>
                   <span class="ms-num mono">${p}%</span>
                 </div>
                 <div class="bar-track"><div class="bar-fill ${idx === 0 || p >= 100 ? "lead" : ""}" style="width:${p}%"></div></div>
               </div>`;
           }).join("")}</div>`
-        : `<div class="empty-state">Добавьте цели во вкладке «Цели»</div>`;
+        : `<div class="empty-state">${escapeHtml(d.emptyCatProg)}</div>`;
       return `
         <section class="card">
           <div class="card-head">
-            <h2 class="card-title">Прогресс по категориям</h2>
+            <h2 class="card-title">${escapeHtml(d.catProgTitle)}</h2>
             ${removeBtn}
           </div>
           ${body}
@@ -503,21 +613,21 @@
                   <span>${escapeHtml(h.title)}</span>
                   <div class="widget-actions">
                     <span class="goal-prog-txt mono">${done} / 7</span>
-                    <button class="del-btn" data-del-habit="${h.id}" aria-label="Удалить привычку">${CLOSE_SVG}</button>
+                    <button class="del-btn" data-del-habit="${h.id}" aria-label="${escapeHtml(d.ariaDeleteHabit)}">${CLOSE_SVG}</button>
                   </div>
                 </div>
                 <div class="habit-days">
-                  ${WEEK_DAYS.map((lbl, idx) => `<button class="day-btn ${(h.days || [])[idx] ? "on" : ""}" data-habit-day="${h.id}:${idx}">${lbl}</button>`).join("")}
+                  ${d.weekDays.map((lbl, idx) => `<button class="day-btn ${(h.days || [])[idx] ? "on" : ""}" data-habit-day="${h.id}:${idx}">${lbl}</button>`).join("")}
                 </div>
               </div>`;
           }).join("")}</div>`
-        : `<div class="empty-state">Пока нет привычек</div>`;
+        : `<div class="empty-state">${escapeHtml(d.emptyHabits)}</div>`;
       return `
         <section class="card">
           <div class="card-head">
-            <h2 class="card-title">Привычки недели</h2>
+            <h2 class="card-title">${escapeHtml(d.habitsTitle)}</h2>
             <div class="widget-actions">
-              <button class="text-link" data-open-habit="1">Добавить</button>
+              <button class="text-link" data-open-habit="1">${escapeHtml(d.btnAdd)}</button>
               ${removeBtn}
             </div>
           </div>
@@ -526,10 +636,10 @@
     }
 
     if (id === "countdown") {
-      const cd = state.countdown || { label: "Новый год 2027", date: "2027-01-01" };
+      const cd = state.countdown || { label: d.defaultCountdownLabel, date: "2027-01-01" };
       const diff = Math.ceil((new Date(cd.date + "T00:00:00") - new Date()) / 86400000);
       const val = diff >= 0 ? diff : Math.abs(diff);
-      const unit = diff >= 0 ? "дн. осталось" : "дн. прошло";
+      const unit = diff >= 0 ? d.daysLeft : d.daysPassed;
       return `
         <section class="card">
           <div class="card-head" style="margin-bottom:8px">
@@ -538,12 +648,12 @@
               <div class="card-sub mono">${fmtDateRu(cd.date)}</div>
             </div>
             <div class="widget-actions">
-              <button class="text-link" data-open-countdown="1">Изменить</button>
+              <button class="text-link" data-open-countdown="1">${escapeHtml(d.btnEdit)}</button>
               ${removeBtn}
             </div>
           </div>
           <div class="cd-row">
-            <div><span class="cd-days mono">${val}</span><span class="cd-unit">${unit}</span></div>
+            <div><span class="cd-days mono">${val}</span><span class="cd-unit">${escapeHtml(unit)}</span></div>
           </div>
         </section>`;
     }
@@ -551,22 +661,26 @@
   }
 
   function renderWidgetPicker() {
+    const d = t();
     document.getElementById("widgetPickerList").innerHTML = WIDGET_CATALOG.map((w) => {
       const added = state.widgets.includes(w.id);
+      const wt = d.widgets[w.id] || w;
       return `
         <button class="picker-item ${added ? "added" : ""}" data-toggle-widget="${w.id}">
           <div class="picker-icon">${w.icon}</div>
           <div class="picker-body">
-            <div class="picker-title">${w.title}</div>
-            <div class="picker-desc">${w.desc}</div>
+            <div class="picker-title">${escapeHtml(wt.title)}</div>
+            <div class="picker-desc">${escapeHtml(wt.desc)}</div>
           </div>
-          <span class="picker-state mono">${added ? "Добавлен" : "+"}</span>
+          <span class="picker-state mono">${added ? escapeHtml(d.widgetAdded) : "+"}</span>
         </button>`;
     }).join("");
   }
 
   function render() {
+    applyStaticI18n();
     updateCountdown();
+    const d = t();
     const cap = getCapital();
     const depCount = state.deposits.length;
 
@@ -574,8 +688,8 @@
     const ratesInfo = document.getElementById("ratesInfoText");
     if (ratesInfo) {
       ratesInfo.textContent = fxUpdatedAt
-        ? "Обновлены " + new Date(fxUpdatedAt).toLocaleDateString("ru-RU")
-        : "Базовый курс";
+        ? d.ratesUpdated(new Date(fxUpdatedAt).toLocaleDateString(locale()))
+        : d.ratesBase;
     }
     const selMain = document.getElementById("currencySelect");
     const selSet = document.getElementById("settingsCurrencySelect");
@@ -599,18 +713,18 @@
       board.innerHTML = `
         <button class="empty-slot" data-open-picker="1">
           <span class="slot-plus">${PLUS_SVG}</span>
-          <span class="slot-title">Добавить виджет</span>
-          <span class="slot-sub">Копилка, график, привычки или прогресс целей</span>
+          <span class="slot-title">${escapeHtml(d.slotTitle)}</span>
+          <span class="slot-sub">${escapeHtml(d.slotSub1)}</span>
         </button>
         <button class="empty-slot" data-open-picker="1">
           <span class="slot-plus">${PLUS_SVG}</span>
-          <span class="slot-title">Добавить виджет</span>
-          <span class="slot-sub">Соберите главный экран под себя</span>
+          <span class="slot-title">${escapeHtml(d.slotTitle)}</span>
+          <span class="slot-sub">${escapeHtml(d.slotSub2)}</span>
         </button>`;
     } else {
       const cards = state.widgets.map((id) => renderWidgetHtml(id, cap, depCount, overall)).join("");
       const addMore = state.widgets.length < WIDGET_CATALOG.length
-        ? `<button class="empty-slot compact" data-open-picker="1"><span class="slot-plus">${PLUS_SVG}</span><span class="slot-title">Добавить виджет</span></button>`
+        ? `<button class="empty-slot compact" data-open-picker="1"><span class="slot-plus">${PLUS_SVG}</span><span class="slot-title">${escapeHtml(d.slotTitle)}</span></button>`
         : "";
       board.innerHTML = cards + addMore;
     }
@@ -618,13 +732,14 @@
     renderWidgetPicker();
 
     // Goals tab
-    const cats = ["Все", ...Array.from(new Set(state.goals.map((g) => g.cat)))];
-    if (!cats.includes(activeFilter)) activeFilter = "Все";
-    document.getElementById("categoryFilter").innerHTML = cats.map((c) =>
-      `<button class="chip ${c === activeFilter ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
-    ).join("");
+    const cats = ["__all__", ...Array.from(new Set(state.goals.map((g) => g.cat)))];
+    if (!cats.includes(activeFilter)) activeFilter = "__all__";
+    document.getElementById("categoryFilter").innerHTML = cats.map((c) => {
+      const label = c === "__all__" ? d.btnAll : catDisplayName(c);
+      return `<button class="chip ${c === activeFilter ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(label)}</button>`;
+    }).join("");
 
-    const filtered = activeFilter === "Все" ? state.goals : state.goals.filter((g) => g.cat === activeFilter);
+    const filtered = activeFilter === "__all__" ? state.goals : state.goals.filter((g) => g.cat === activeFilter);
     const activeGoals = [];
     const doneGoals = [];
     filtered.forEach((g) => {
@@ -636,27 +751,27 @@
       const pr = goalProgress(g, cap, depCount);
       const hasStepper = !g.auto && g.target && g.target > 0;
       const pct = Math.round(pr.pct * 100);
-      const showCatTag = isDoneSection && activeFilter === "Все";
+      const showCatTag = isDoneSection && activeFilter === "__all__";
       return `
         <div class="goal-row ${pr.done ? "done" : ""} ${isDoneSection ? "done-muted" : ""}">
-          <button class="check-btn" data-toggle="${g.id}" ${g.auto ? "disabled" : ""} aria-label="Отметить">${pr.done ? CHECK_SVG : ""}</button>
+          <button class="check-btn" data-toggle="${g.id}" ${g.auto ? "disabled" : ""} aria-label="${escapeHtml(d.ariaMark)}">${pr.done ? CHECK_SVG : ""}</button>
           <div class="goal-body">
             <div class="goal-title">${escapeHtml(g.title)}</div>
-            ${showCatTag ? `<div class="goal-cat-tag">${escapeHtml(g.cat)}</div>` : ""}
+            ${showCatTag ? `<div class="goal-cat-tag">${escapeHtml(catDisplayName(g.cat))}</div>` : ""}
             ${g.target ? `
               <div class="bar-track" style="margin-top:8px"><div class="bar-fill ${!isDoneSection && pct >= 100 ? "lead" : ""}" style="width:${pct}%"></div></div>
               <div class="goal-meta">
-                <span class="goal-prog-txt mono">${g.auto === "capital" ? `${fmtEur(pr.cur)} / ${fmtEur(pr.tgt)}` : `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString("ru-RU")} ${g.unit || ""}`} · ${pct}%</span>
+                <span class="goal-prog-txt mono">${g.auto === "capital" ? `${fmtEur(pr.cur)} / ${fmtEur(pr.tgt)}` : `${Math.round(pr.cur)} / ${pr.tgt.toLocaleString(locale())} ${g.unit || ""}`} · ${pct}%</span>
                 ${hasStepper ? `
                   <div class="stepper">
-                    <button class="step-btn" data-step="${g.id}" data-dir="-1" aria-label="Уменьшить">−</button>
-                    <button class="step-btn" data-step="${g.id}" data-dir="1" aria-label="Увеличить">+</button>
+                    <button class="step-btn" data-step="${g.id}" data-dir="-1" aria-label="${escapeHtml(d.ariaDec)}">−</button>
+                    <button class="step-btn" data-step="${g.id}" data-dir="1" aria-label="${escapeHtml(d.ariaInc)}">+</button>
                   </div>` : ""}
               </div>` : ""}
           </div>
           <div class="goal-actions">
-            <button class="edit-btn" data-edit-goal="${g.id}" aria-label="Редактировать" title="Редактировать">${EDIT_SVG}</button>
-            <button class="del-btn" data-del-goal="${g.id}" aria-label="Удалить" title="Удалить">${CLOSE_SVG}</button>
+            <button class="edit-btn" data-edit-goal="${g.id}" aria-label="${escapeHtml(d.ariaEdit)}" title="${escapeHtml(d.ariaEdit)}">${EDIT_SVG}</button>
+            <button class="del-btn" data-del-goal="${g.id}" aria-label="${escapeHtml(d.ariaDelete)}" title="${escapeHtml(d.ariaDelete)}">${CLOSE_SVG}</button>
           </div>
         </div>`;
     };
@@ -666,13 +781,13 @@
 
     const activeHtml = Object.keys(grouped).map((cat) => {
       const items = grouped[cat].map((g) => renderGoalRow(g, false)).join("");
-      return `<div class="cat-label">${escapeHtml(cat)}</div>${items}`;
+      return `<div class="cat-label">${escapeHtml(catDisplayName(cat))}</div>${items}`;
     }).join("");
 
     const doneHtml = doneGoals.length
       ? `<div class="done-section">
           <div class="done-section-head">
-            <span class="done-section-title">Выполненные</span>
+            <span class="done-section-title">${escapeHtml(d.doneSection)}</span>
             <span class="done-count mono">${doneGoals.length}</span>
           </div>
           <div class="done-list">${doneGoals.map((g) => renderGoalRow(g, true)).join("")}</div>
@@ -681,7 +796,7 @@
 
     document.getElementById("goalsContainer").innerHTML = (activeHtml || doneHtml)
       ? `${activeHtml}${doneHtml}`
-      : `<div class="empty-state">Пока нет целей — нажмите «Добавить»</div>`;
+      : `<div class="empty-state">${escapeHtml(d.emptyGoals)}</div>`;
 
     // Deposits tab
     const avg = depCount ? cap / depCount : 0;
@@ -690,7 +805,7 @@
     document.getElementById("logSumVal").textContent = fmtEur(cap);
 
     const rev = state.deposits
-      .map((d, idx) => ({ d, idx }))
+      .map((dItem, idx) => ({ d: dItem, idx }))
       .sort((a, b) => {
         const dateCmp = b.d.date.localeCompare(a.d.date);
         if (dateCmp !== 0) return dateCmp;
@@ -701,25 +816,25 @@
       })
       .map((x) => x.d);
     document.getElementById("depositsList").innerHTML = rev.length
-      ? rev.map((d) => {
-          const origCur = d.currency || cur();
-          const inMain = depositAmountInMain(d);
+      ? rev.map((dep) => {
+          const origCur = dep.currency || cur();
+          const inMain = depositAmountInMain(dep);
           const origTag = origCur !== cur()
-            ? `<span class="dep-orig mono">(${Math.round(d.amount).toLocaleString("ru-RU")} ${origCur})</span>`
+            ? `<span class="dep-orig mono">(${Math.round(dep.amount).toLocaleString(locale())} ${origCur})</span>`
             : "";
           return `
             <div class="dep-row">
               <div>
-                <div class="dep-note">${escapeHtml(d.note || "Пополнение")}${origTag}</div>
-                <div class="dep-date mono">${fmtDateRu(d.date)}</div>
+                <div class="dep-note">${escapeHtml(dep.note || d.defaultDepositNote)}${origTag}</div>
+                <div class="dep-date mono">${fmtDateRu(dep.date)}</div>
               </div>
               <div class="dep-right">
                 <span class="dep-amt mono">+${fmtEur(inMain)}</span>
-                <button class="del-btn" data-del-dep="${d.id}" aria-label="Удалить">${CLOSE_SVG}</button>
+                <button class="del-btn" data-del-dep="${dep.id}" aria-label="${escapeHtml(d.ariaDelete)}">${CLOSE_SVG}</button>
               </div>
             </div>`;
         }).join("")
-      : `<div class="empty-state">Журнал пополнений пуст</div>`;
+      : `<div class="empty-state">${escapeHtml(d.emptyDeposits)}</div>`;
   }
 
   function addDeposit(amount, note, dateIso, depCur) {
@@ -731,13 +846,13 @@
       date: dateIso || new Date().toISOString().slice(0, 10),
       amount: num,
       currency: origCur,
-      note: (note || "Пополнение").trim(),
+      note: (note || t().defaultDepositNote).trim(),
       createdAt: Date.now(),
     });
     saveState();
     haptic("success");
     const convTxt = origCur !== cur() ? ` (≈ ${fmtEur(convertAmount(num, origCur, cur()))})` : "";
-    showToast(`Добавлено ${num.toLocaleString("ru-RU")} ${origCur}${convTxt}`);
+    showToast(t().toastAddedAmount(num.toLocaleString(locale()), origCur, convTxt));
     render();
   }
 
@@ -747,7 +862,7 @@
     const dc = document.getElementById("depCurrency").value;
     if (!el) return;
     if (amt > 0 && dc !== cur()) {
-      el.textContent = `≈ ${fmtEur(convertAmount(amt, dc, cur()))} по курсу дня`;
+      el.textContent = `≈ ${fmtEur(convertAmount(amt, dc, cur()))} ${t().convRateSuffix}`;
     } else {
       el.textContent = "";
     }
@@ -791,10 +906,10 @@
       const wid = togWidget.dataset.toggleWidget;
       if (state.widgets.includes(wid)) {
         state.widgets = state.widgets.filter((x) => x !== wid);
-        showToast("Виджет убран");
+        showToast(t().toastWidgetRemoved);
       } else {
         state.widgets.push(wid);
-        showToast("Виджет добавлен");
+        showToast(t().toastWidgetAdded);
       }
       saveState();
       haptic("light");
@@ -807,7 +922,7 @@
       state.widgets = state.widgets.filter((x) => x !== wid);
       saveState();
       haptic("medium");
-      showToast("Виджет убран");
+      showToast(t().toastWidgetRemoved);
       return render();
     }
 
@@ -819,16 +934,16 @@
       state.currency = curBtn.dataset.currency;
       saveState();
       haptic("light");
-      showToast(`Валюта: ${state.currency}`);
+      showToast(t().toastCurrency(state.currency));
       return render();
     }
 
     const openCapGoal = t.closest("[data-open-cap-goal]");
     if (openCapGoal) {
       editingGoalId = null;
-      document.getElementById("goalModalTitle").textContent = "Новая цель";
+      document.getElementById("goalModalTitle").textContent = t().goalModalNew;
       document.getElementById("goalTitle").value = "";
-      populateCategorySelect("Финансы");
+      populateCategorySelect(t().cats.finance);
       document.getElementById("goalTarget").value = "";
       document.getElementById("goalUnit").value = cur();
       return document.getElementById("goalModal").classList.add("open");
@@ -839,7 +954,7 @@
       const g = state.goals.find((x) => x.id === editG.dataset.editGoal);
       if (g) {
         editingGoalId = g.id;
-        document.getElementById("goalModalTitle").textContent = "Редактировать цель";
+        document.getElementById("goalModalTitle").textContent = t().goalModalEdit;
         document.getElementById("goalTitle").value = g.title || "";
         populateCategorySelect(g.cat || getAllCategories()[0]);
         document.getElementById("goalTarget").value = g.target ? String(g.target) : "";
@@ -882,13 +997,13 @@
 
     const openCd = t.closest("[data-open-countdown]");
     if (openCd) {
-      document.getElementById("cdLabel").value = (state.countdown && state.countdown.label) || "Новый год 2027";
+      document.getElementById("cdLabel").value = (state.countdown && state.countdown.label) || t().defaultCountdownLabel;
       document.getElementById("cdDate").value = (state.countdown && state.countdown.date) || "2027-01-01";
       return document.getElementById("countdownModal").classList.add("open");
     }
 
     const quick = t.closest("[data-quick]");
-    if (quick) return addDeposit(Number(quick.dataset.quick), "Быстрое пополнение");
+    if (quick) return addDeposit(Number(quick.dataset.quick), t().quickDepositNote);
 
     const closeBtn = t.closest("[data-close]");
     if (closeBtn) return document.getElementById(closeBtn.dataset.close).classList.remove("open");
@@ -906,7 +1021,7 @@
         if (g.done && g.target) g.current = g.target;
         saveState();
         haptic(g.done ? "success" : "light");
-        if (g.done) showToast("Цель отмечена выполненной");
+        if (g.done) showToast(t().toastGoalDone);
         render();
       }
       return;
@@ -932,7 +1047,7 @@
       state.goals = state.goals.filter((x) => x.id !== delG.dataset.delGoal);
       saveState();
       haptic("medium");
-      showToast("Цель удалена");
+      showToast(t().toastGoalDeleted);
       return render();
     }
 
@@ -941,7 +1056,7 @@
       state.deposits = state.deposits.filter((x) => x.id !== delD.dataset.delDep);
       saveState();
       haptic("medium");
-      showToast("Запись удалена");
+      showToast(t().toastRecordDeleted);
       return render();
     }
   });
@@ -949,9 +1064,9 @@
   document.getElementById("openDepositModalBtn").addEventListener("click", openDepositModal);
   document.getElementById("openGoalModalBtn").addEventListener("click", () => {
     editingGoalId = null;
-    document.getElementById("goalModalTitle").textContent = "Новая цель";
+    document.getElementById("goalModalTitle").textContent = t().goalModalNew;
     document.getElementById("goalTitle").value = "";
-    populateCategorySelect(activeFilter !== "Все" ? activeFilter : getAllCategories()[0]);
+    populateCategorySelect(activeFilter !== "__all__" ? activeFilter : getAllCategories()[0]);
     document.getElementById("goalTarget").value = "";
     document.getElementById("goalUnit").value = "";
     document.getElementById("goalModal").classList.add("open");
@@ -988,11 +1103,20 @@
     state.currency = next;
     saveState();
     haptic("light");
-    showToast(`Валюта: ${next}`);
+    showToast(t().toastCurrency(next));
     render();
   }
   document.getElementById("currencySelect").addEventListener("change", (e) => setMainCurrency(e.target.value));
   document.getElementById("settingsCurrencySelect").addEventListener("change", (e) => setMainCurrency(e.target.value));
+  document.getElementById("settingsLanguageSelect").addEventListener("change", (e) => {
+    const next = e.target.value;
+    state.lang = (next === "auto" || I18N.SUPPORTED_LANGS.includes(next)) ? next : "auto";
+    saveState();
+    haptic("light");
+    const name = state.lang === "auto" ? t().langAuto : (I18N.LANG_NAMES[activeLang()] || activeLang());
+    showToast(t().toastLanguage(name));
+    render();
+  });
 
   document.getElementById("goalForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1002,15 +1126,15 @@
       cat = (document.getElementById("goalCategoryCustom").value || "").trim();
       if (!cat) {
         document.getElementById("goalCategoryCustom").focus();
-        return showToast("Введите название категории");
+        return showToast(t().toastEnterCat);
       }
-      if (!Array.isArray(state.categories)) state.categories = [...DEFAULT_CATEGORIES];
+      if (!Array.isArray(state.categories)) state.categories = defaultCatList();
       if (!state.categories.includes(cat)) state.categories.push(cat);
     }
     const tgt = Number(document.getElementById("goalTarget").value || 0);
     const unit = document.getElementById("goalUnit").value.trim();
     if (!title) return;
-    const isAutoCapital = CAPITAL_CATS.includes(cat) && tgt > 0 && (CURRENCIES.includes(unit) || unit === "");
+    const isAutoCapital = isCapitalCat(cat) && tgt > 0 && (CURRENCIES.includes(unit) || unit === "");
 
     if (editingGoalId) {
       const g = state.goals.find((x) => x.id === editingGoalId);
@@ -1022,7 +1146,7 @@
           const prevCur = Number(g.current || 0);
           g.current = Math.min(tgt, Math.max(0, g.done && !g.target ? tgt : prevCur));
           g.target = tgt;
-          g.unit = isAutoCapital ? cur() : (unit || "раз");
+          g.unit = isAutoCapital ? cur() : (unit || t().defaultUnit);
           if (!isAutoCapital) g.done = g.current >= tgt;
         } else {
           g.target = undefined;
@@ -1034,7 +1158,7 @@
       saveState();
       haptic("success");
       document.getElementById("goalModal").classList.remove("open");
-      showToast("Цель обновлена");
+      showToast(t().toastGoalUpdated);
       return render();
     }
 
@@ -1045,13 +1169,13 @@
       auto: isAutoCapital ? "capital" : undefined,
       current: 0,
       target: tgt > 0 ? tgt : undefined,
-      unit: tgt > 0 ? (isAutoCapital ? cur() : (unit || "раз")) : undefined,
+      unit: tgt > 0 ? (isAutoCapital ? cur() : (unit || t().defaultUnit)) : undefined,
       done: false,
     });
     saveState();
     haptic("success");
     document.getElementById("goalModal").classList.remove("open");
-    showToast("Цель добавлена");
+    showToast(t().toastGoalAdded);
     render();
   });
 
@@ -1063,7 +1187,7 @@
     saveState();
     haptic("success");
     document.getElementById("habitModal").classList.remove("open");
-    showToast("Привычка добавлена");
+    showToast(t().toastHabitAdded);
     render();
   });
 
@@ -1076,16 +1200,16 @@
     saveState();
     haptic("success");
     document.getElementById("countdownModal").classList.remove("open");
-    showToast("Дата обновлена");
+    showToast(t().toastDateUpdated);
     render();
   });
 
   document.getElementById("exportBtn").addEventListener("click", () => {
     const json = JSON.stringify(state, null, 2);
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(json).then(() => showToast("JSON скопирован")).catch(() => showToast("Не удалось скопировать"));
+      navigator.clipboard.writeText(json).then(() => showToast(t().toastJsonCopied)).catch(() => showToast(t().toastCopyFail));
     } else {
-      showToast("Копирование недоступно");
+      showToast(t().toastCopyNA);
     }
   });
 
@@ -1093,15 +1217,17 @@
     state = getCleanState();
     saveState();
     document.getElementById("menuModal").classList.remove("open");
-    showToast("Все данные очищены");
+    showToast(t().toastCleared);
     render();
   });
 
   document.getElementById("resetDemoBtn").addEventListener("click", () => {
+    const keepLang = state.lang || "auto";
     state = getDefaultState();
+    state.lang = keepLang;
     saveState();
     document.getElementById("menuModal").classList.remove("open");
-    showToast("Загружен базовый шаблон");
+    showToast(t().toastDemoLoaded);
     render();
   });
 
