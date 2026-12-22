@@ -91,6 +91,47 @@
       anim.oncancel = () => star.remove();
     });
   }
+  function spawnGoalCelebrate(targetEl) {
+    if (!targetEl) return;
+    const rect = targetEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const count = 12;
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.25;
+      const dist = 34 + Math.random() * 34;
+      const dx = Math.cos(angle) * dist;
+      const dy = Math.sin(angle) * dist - 14;
+      const s = 0.42 + Math.random() * 0.42;
+      const rot = (Math.random() > 0.5 ? 1 : -1) * (25 + Math.random() * 55);
+      const delay = Math.random() * 140;
+      const peak = 0.65 + Math.random() * 0.3;
+
+      const star = document.createElement("div");
+      star.className = "habit-star-fx";
+      star.style.left = `${cx}px`;
+      star.style.top = `${cy}px`;
+      document.body.appendChild(star);
+
+      const anim = star.animate(
+        [
+          { transform: "translate3d(0, 0, 0) scale(0.08) rotate(0deg)", opacity: 0, offset: 0 },
+          { transform: `translate3d(${dx * 0.72}px, ${dy * 0.72}px, 0) scale(${s}) rotate(${rot * 0.6}deg)`, opacity: peak, offset: 0.32 },
+          { transform: `translate3d(${dx * 0.92}px, ${dy * 0.92}px, 0) scale(${s * 0.9}) rotate(${rot}deg)`, opacity: peak * 0.95, offset: 0.58 },
+          { transform: `translate3d(${dx * 1.28}px, ${dy * 1.28 + 8}px, 0) scale(${s * 0.35}) rotate(${rot * 1.4}deg)`, opacity: 0, offset: 1 },
+        ],
+        {
+          duration: 1080 + Math.random() * 200,
+          delay,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "both",
+        }
+      );
+      anim.onfinish = () => star.remove();
+      anim.oncancel = () => star.remove();
+    }
+  }
+
   function animateOdometer(el, fromVal, toVal) {
     if (!el) return;
     const toRounded = Math.round(Number(toVal || 0));
@@ -1179,6 +1220,20 @@
       pendingCapitalAnim = null;
       const capEl = document.querySelector(".capital-figure");
       if (capEl) animateOdometer(capEl, from, to);
+
+      state.goals.forEach((g) => {
+        if (g.auto === "capital" && g.target > 0 && from < g.target && to >= g.target) {
+          const capCard = document.querySelector(".capital-card");
+          if (capCard) {
+            spawnGoalCelebrate(capCard.querySelector(".ring-compact") || capCard);
+            capCard.querySelectorAll(".bar-fill").forEach((b) => {
+              b.classList.remove("celebrate");
+              void b.offsetWidth;
+              b.classList.add("celebrate");
+            });
+          }
+        }
+      });
     }
   }
 
@@ -1536,8 +1591,18 @@
         if (g.done && g.target) g.current = g.target;
         saveState();
         haptic(g.done ? "success" : "light");
-        if (g.done) showToast(t().toastGoalDone);
+        if (g.done) {
+          spawnGoalCelebrate(tog);
+          showToast(t().toastGoalDone);
+        }
         render();
+        if (g.done) {
+          const row = document.querySelector(`[data-toggle="${g.id}"]`)?.closest(".goal-row");
+          if (row) {
+            row.classList.add("celebrate");
+            row.querySelector(".bar-fill")?.classList.add("celebrate");
+          }
+        }
       }
       return;
     }
@@ -1546,13 +1611,25 @@
     if (stp) {
       const g = state.goals.find((x) => x.id === stp.dataset.step);
       if (g) {
+        const wasDone = Boolean(g.done || (g.target && Number(g.current || 0) >= g.target));
         const delta = (g.step || 1) * Number(stp.dataset.dir);
         const cur = g.done && g.target ? g.target : Number(g.current || 0);
         g.current = Math.max(0, Math.min(g.target, cur + delta));
         g.done = g.current >= g.target;
         saveState();
         haptic(g.done ? "success" : "light");
+        if (!wasDone && g.done) {
+          spawnGoalCelebrate(stp);
+          showToast(t().toastGoalDone);
+        }
         render();
+        if (!wasDone && g.done) {
+          const row = document.querySelector(`[data-step="${g.id}"]`)?.closest(".goal-row");
+          if (row) {
+            row.classList.add("celebrate");
+            row.querySelector(".bar-fill")?.classList.add("celebrate");
+          }
+        }
       }
       return;
     }
