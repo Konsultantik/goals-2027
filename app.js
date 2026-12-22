@@ -799,9 +799,16 @@
     };
   }
 
+  const UP_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg>`;
+  const DOWN_SVG = `<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>`;
+
   function renderWidgetHtml(id, cap, depCount, overall) {
     const d = t();
-    const removeBtn = `<button class="del-btn" data-remove-widget="${id}" aria-label="${escapeHtml(d.ariaRemoveWidget)}">${CLOSE_SVG}</button>`;
+    const wIdx = state.widgets.indexOf(id);
+    const moveBtns = state.widgets.length > 1
+      ? `<button class="move-btn" data-move-widget="${id}:up" ${wIdx <= 0 ? "disabled" : ""} aria-label="Up">${UP_SVG}</button><button class="move-btn" data-move-widget="${id}:down" ${wIdx >= state.widgets.length - 1 ? "disabled" : ""} aria-label="Down">${DOWN_SVG}</button>`
+      : "";
+    const removeBtn = `${moveBtns}<button class="del-btn" data-remove-widget="${id}" aria-label="${escapeHtml(d.ariaRemoveWidget)}">${CLOSE_SVG}</button>`;
 
     if (id === "capital") {
       const capGoals = state.goals.filter((g) => g.auto === "capital" && g.target > 0).sort((a, b) => a.target - b.target);
@@ -822,7 +829,7 @@
         : `<div class="ms-empty"><span>${escapeHtml(d.emptyCapGoals)}</span><button class="text-link" data-open-cap-goal="1">${escapeHtml(d.btnAdd)}</button></div>`;
       const circ = 163.36;
       return `
-        <section class="card capital-card">
+        <section class="card capital-card" data-widget-id="${id}">
           <div class="capital-top">
             <div>
               <div class="card-sub">${escapeHtml(d.capToday)}</div>
@@ -852,7 +859,7 @@
     if (id === "chart") {
       const ch = buildChartSvg();
       return `
-        <section class="card chart-card">
+        <section class="card chart-card" data-widget-id="${id}">
           <div class="card-head">
             <div>
               <h2 class="card-title">${escapeHtml(d.chartTitle)}</h2>
@@ -884,7 +891,7 @@
           }).join("")
         : `<div class="empty-state">${escapeHtml(d.emptyFocus)}</div>`;
       return `
-        <section class="card">
+        <section class="card" data-widget-id="${id}">
           <div class="card-head">
             <h2 class="card-title">${escapeHtml(d.focusTitle)}</h2>
             <div class="widget-actions">
@@ -919,7 +926,7 @@
           }).join("")}</div>`
         : `<div class="empty-state">${escapeHtml(d.emptyCatProg)}</div>`;
       return `
-        <section class="card">
+        <section class="card" data-widget-id="${id}">
           <div class="card-head">
             <h2 class="card-title">${escapeHtml(d.catProgTitle)}</h2>
             ${removeBtn}
@@ -952,7 +959,7 @@
           }).join("")}</div>`
         : `<div class="empty-state">${escapeHtml(d.emptyHabits)}</div>`;
       return `
-        <section class="card">
+        <section class="card" data-widget-id="${id}">
           <div class="card-head">
             <h2 class="card-title">${escapeHtml(d.habitsTitle)}</h2>
             <div class="widget-actions">
@@ -971,7 +978,7 @@
       const val = diff >= 0 ? diff : Math.abs(diff);
       const unit = diff >= 0 ? d.daysLeft : d.daysPassed;
       return `
-        <section class="card">
+        <section class="card" data-widget-id="${id}">
           <div class="card-head" style="margin-bottom:8px">
             <div>
               <h2 class="card-title">${escapeHtml(cd.label)}</h2>
@@ -1224,6 +1231,9 @@
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
     document.getElementById(`view-${name}`).classList.add("active");
     document.querySelector(`.nav-btn[data-tab="${name}"]`).classList.add("active");
+    const idx = ["overview", "goals", "capital"].indexOf(name);
+    const ind = document.getElementById("navIndicator");
+    if (ind && idx >= 0) ind.style.transform = `translate3d(${idx * 100}%, 0, 0)`;
     const appEl = document.querySelector(".app");
     if (appEl) appEl.scrollTop = 0;
     haptic("light");
@@ -1312,6 +1322,53 @@
         }
       }
       setTimeout(saveState, 0);
+      return;
+    }
+
+    const moveW = el.closest("[data-move-widget]");
+    if (moveW) {
+      const [wid, dir] = moveW.dataset.moveWidget.split(":");
+      const idx = state.widgets.indexOf(wid);
+      const next = dir === "up" ? idx - 1 : idx + 1;
+      if (idx >= 0 && next >= 0 && next < state.widgets.length) {
+        // Measure current card positions (FLIP: First)
+        const prevRects = {};
+        document.querySelectorAll("#widgetsBoard [data-widget-id]").forEach((card) => {
+          prevRects[card.dataset.widgetId] = card.getBoundingClientRect().top;
+        });
+
+        [state.widgets[idx], state.widgets[next]] = [state.widgets[next], state.widgets[idx]];
+        haptic("light");
+        render();
+
+        // Animate cards from old position to new position (FLIP: Last, Invert, Play)
+        document.querySelectorAll("#widgetsBoard [data-widget-id]").forEach((card) => {
+          const idKey = card.dataset.widgetId;
+          const oldTop = prevRects[idKey];
+          if (typeof oldTop !== "number") return;
+          const newTop = card.getBoundingClientRect().top;
+          const dy = oldTop - newTop;
+          if (Math.abs(dy) < 1) return;
+          card.style.position = "relative";
+          card.style.zIndex = idKey === wid ? "10" : "1";
+          const anim = card.animate(
+            [
+              { transform: `translate3d(0, ${dy}px, 0) scale(${idKey === wid ? 1.015 : 1})` },
+              { transform: "translate3d(0, 0, 0) scale(1)" },
+            ],
+            {
+              duration: 380,
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            }
+          );
+          anim.onfinish = () => {
+            card.style.position = "";
+            card.style.zIndex = "";
+          };
+        });
+
+        setTimeout(saveState, 0);
+      }
       return;
     }
 
