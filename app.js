@@ -1179,6 +1179,8 @@
     document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
     document.getElementById(`view-${name}`).classList.add("active");
     document.querySelector(`.nav-btn[data-tab="${name}"]`).classList.add("active");
+    const appEl = document.querySelector(".app");
+    if (appEl) appEl.scrollTop = 0;
     haptic("light");
   }
 

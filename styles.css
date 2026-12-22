@@ -30,7 +30,8 @@
 }
 
 html, body {
-  min-height: 100%;
+  height: 100%;
+  height: 100dvh;
   background-color: var(--bg);
   color: var(--text);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -38,7 +39,12 @@ html, body {
   font-size: 14px;
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
 }
 
 .mono {
@@ -47,10 +53,19 @@ html, body {
 }
 
 .app {
+  width: 100%;
   max-width: 520px;
   margin: 0 auto;
-  padding: 20px 16px calc(88px + env(safe-area-inset-bottom));
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  padding: 20px 16px 24px;
 }
+.app::-webkit-scrollbar { display: none; }
 
 /* TOPBAR */
 .topbar {
@@ -647,12 +662,10 @@ html, body {
 
 /* BOTTOM NAV */
 .bottom-nav {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0;
+  flex-shrink: 0;
   width: 100%;
   max-width: 520px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
