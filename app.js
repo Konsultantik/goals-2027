@@ -622,7 +622,7 @@
                   ${d.weekDays.map((lbl, idx) => {
                     const isOn = Boolean((h.days || [])[idx]);
                     const isPop = isOn && animHabitKey === `${h.id}:${idx}`;
-                    return `<button class="day-btn ${isOn ? "on" : ""} ${isPop ? "anim-pop" : ""}" data-habit-day="${h.id}:${idx}">${lbl}${isPop ? STAR_SVG : ""}</button>`;
+                    return `<button class="day-btn ${isOn ? "on" : ""} ${isPop ? "anim-pop" : ""}" data-habit-day="${h.id}:${idx}"><span class="day-fill-clip"><span class="day-fill"></span></span>${lbl}${isPop ? STAR_SVG : ""}</button>`;
                   }).join("")}
                 </div>
               </div>`;
@@ -988,10 +988,10 @@
         const nextOn = h.days[idx] ? 0 : 1;
         h.days[idx] = nextOn;
         animHabitKey = nextOn ? `${hid}:${idx}` : null;
-        saveState();
         haptic(nextOn ? "success" : "light");
         render();
         animHabitKey = null;
+        setTimeout(saveState, 0);
       }
       return;
     }
