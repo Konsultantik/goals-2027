@@ -49,13 +49,22 @@
   }
 
   function spawnBurstStars(targetEl) {
-    const rect = targetEl.getBoundingClientRect();
+    let rect = targetEl.getBoundingClientRect();
+    try {
+      const range = document.createRange();
+      range.selectNodeContents(targetEl);
+      const textRect = range.getBoundingClientRect();
+      if (textRect && textRect.width > 0 && textRect.height > 0) rect = textRect;
+    } catch (_) {}
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const specs = [
-      { dx: -16, dy: -18, s: 0.62, rot: -22, delay: 80, peak: 0.72 },
-      { dx: 14,  dy: -20, s: 0.56, rot: 26,  delay: 130, peak: 0.68 },
-      { dx: 2,   dy: 16,  s: 0.48, rot: 14,  delay: 170, peak: 0.6 },
+      { dx: -28, dy: -16, s: 0.56, rot: -26, delay: 60,  peak: 0.72 },
+      { dx: 0,   dy: -22, s: 0.50, rot: 14,  delay: 95,  peak: 0.66 },
+      { dx: 26,  dy: -14, s: 0.54, rot: 28,  delay: 120, peak: 0.70 },
+      { dx: 28,  dy: 14,  s: 0.48, rot: 34,  delay: 145, peak: 0.62 },
+      { dx: -2,  dy: 20,  s: 0.46, rot: -16, delay: 165, peak: 0.60 },
+      { dx: -26, dy: 14,  s: 0.52, rot: -30, delay: 110, peak: 0.66 },
     ];
     specs.forEach(({ dx, dy, s, rot, delay, peak }) => {
       const star = document.createElement("div");
