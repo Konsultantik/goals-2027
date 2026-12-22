@@ -980,10 +980,10 @@ html, body {
   animation: fillFromCenter 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .day-btn.anim-unpop {
-  animation: dayUnpress 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dayUnpress 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .day-btn.anim-unpop .day-fill {
-  animation: drainToCenter 280ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: drainToCenter 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .habit-star-fx {
   position: fixed;
