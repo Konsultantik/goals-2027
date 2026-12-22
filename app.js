@@ -337,14 +337,14 @@
       const y = padT + ih - f * ih;
       return `
         <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(237,237,237,0.07)" stroke-width="1"/>
-        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#85858b" font-family="Benzin, sans-serif" font-size="10">${Math.round(maxV * f)}</text>`;
+        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#85858b" font-family="Inter, sans-serif" font-size="11">${Math.round(maxV * f)}</text>`;
     }).join("");
 
     const pointsMarkup = coords.map((c, i) => {
       const isLast = i === coords.length - 1;
       return `
         <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isLast ? 4 : 3}" fill="${isLast ? "#4cc38a" : "#19191b"}" stroke="#4cc38a" stroke-width="1.5"/>
-        <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#85858b" font-family="Benzin, sans-serif" font-size="10">${c.date.slice(8, 10)}.${c.date.slice(5, 7)}</text>`;
+        <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#85858b" font-family="Inter, sans-serif" font-size="11">${c.date.slice(8, 10)}.${c.date.slice(5, 7)}</text>`;
     }).join("");
 
     return {
