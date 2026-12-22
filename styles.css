@@ -117,14 +117,17 @@ body {
 .widget-ctrl-group {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
   flex-shrink: 0;
   margin-right: -4px;
 }
 .widget-ctrl-group .move-btn,
 .widget-ctrl-group .del-btn {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
+}
+.widget-ctrl-group .del-btn {
+  margin-left: 4px;
 }
 .widget-sub-bar {
   display: flex;
