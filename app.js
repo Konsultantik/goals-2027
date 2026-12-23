@@ -976,10 +976,12 @@
     }
 
     if (id === "habits") {
+      const todayIdx = (new Date().getDay() + 6) % 7; // Mon=0..Sun=6
       const body = state.habits.length
         ? `<div class="habits-list">${state.habits.map((h) => {
             ensureHabitHistory(h);
             const done = (h.days || []).filter(Boolean).length;
+            const isTodayOn = Boolean((h.days || [])[todayIdx]);
             return `
               <div class="habit-row">
                 <div class="habit-head">
@@ -989,11 +991,15 @@
                     <button class="del-btn" data-del-habit="${h.id}" aria-label="${escapeHtml(d.ariaDeleteHabit)}">${CLOSE_SVG}</button>
                   </div>
                 </div>
-                <div class="habit-days">
-                  ${d.weekDays.map((lbl, idx) => {
-                    const isOn = Boolean((h.days || [])[idx]);
-                    return `<button class="day-btn ${isOn ? "on" : ""}" data-habit-day="${h.id}:${idx}"><span class="day-fill-clip"><span class="day-fill"></span></span>${lbl}</button>`;
-                  }).join("")}
+                <div class="habit-action-row">
+                  <div class="habit-week-dots" aria-hidden="true">
+                    ${d.weekDays.map((lbl, idx) => {
+                      const isOn = Boolean((h.days || [])[idx]);
+                      const isToday = idx === todayIdx;
+                      return `<span class="week-dot ${isOn ? "on" : ""} ${isToday ? "today" : ""}" data-dot-idx="${idx}" title="${escapeHtml(lbl)}">${escapeHtml(lbl)}</span>`;
+                    }).join("")}
+                  </div>
+                  <button class="day-btn habit-checkin-btn ${isTodayOn ? "on" : ""}" data-habit-today="${h.id}"><span class="day-fill-clip"><span class="day-fill"></span></span><span class="checkin-label">${isTodayOn ? "✓ " + escapeHtml(d.habitChecked) : escapeHtml(d.habitCheckIn)}</span></button>
                 </div>
               </div>`;
           }).join("")}</div>`
@@ -1507,45 +1513,51 @@
       return;
     }
 
-    const habitDay = el.closest("[data-habit-day]");
-    if (habitDay) {
-      const [hid, idxStr] = habitDay.dataset.habitDay.split(":");
+    const habitToday = el.closest("[data-habit-today]");
+    if (habitToday) {
+      const hid = habitToday.dataset.habitToday;
       const h = state.habits.find((x) => x.id === hid);
       if (h) {
-        const idx = Number(idxStr);
+        const d = t();
+        const todayIdx = (new Date().getDay() + 6) % 7;
         const hist = ensureHabitHistory(h);
-        const nextOn = h.days[idx] ? 0 : 1;
-        h.days[idx] = nextOn;
-        const iso = currentWeekDates()[idx];
+        const nextOn = h.days[todayIdx] ? 0 : 1;
+        h.days[todayIdx] = nextOn;
+        const iso = currentWeekDates()[todayIdx];
         if (nextOn) hist[iso] = 1;
         else delete hist[iso];
         haptic(nextOn ? "success" : "light");
 
-        // Update only this button + counter in-place so concurrent animations never cancel each other
-        habitDay.classList.toggle("on", Boolean(nextOn));
-        const row = habitDay.closest(".habit-row");
+        habitToday.classList.toggle("on", Boolean(nextOn));
+        const labelEl = habitToday.querySelector(".checkin-label");
+        if (labelEl) {
+          labelEl.textContent = nextOn ? `✓ ${d.habitChecked}` : d.habitCheckIn;
+        }
+        const row = habitToday.closest(".habit-row");
         if (row) {
           const counter = row.querySelector(".habit-head .goal-prog-txt");
           if (counter) counter.textContent = `${h.days.filter(Boolean).length} / 7`;
+          const dot = row.querySelector(`.week-dot[data-dot-idx="${todayIdx}"]`);
+          if (dot) dot.classList.toggle("on", Boolean(nextOn));
         }
-        habitDay.classList.remove("anim-pop", "anim-unpop");
+        habitToday.classList.remove("anim-pop", "anim-unpop");
         if (nextOn) {
-          void habitDay.offsetWidth;
-          habitDay.classList.add("anim-pop");
-          spawnHabitStar(habitDay);
-          const fillEl = habitDay.querySelector(".day-fill");
+          void habitToday.offsetWidth;
+          habitToday.classList.add("anim-pop");
+          spawnHabitStar(habitToday);
+          const fillEl = habitToday.querySelector(".day-fill");
           if (fillEl) {
             fillEl.addEventListener("animationend", () => {
-              habitDay.classList.remove("anim-pop");
+              habitToday.classList.remove("anim-pop");
             }, { once: true });
           }
         } else {
-          void habitDay.offsetWidth;
-          habitDay.classList.add("anim-unpop");
-          const fillEl = habitDay.querySelector(".day-fill");
+          void habitToday.offsetWidth;
+          habitToday.classList.add("anim-unpop");
+          const fillEl = habitToday.querySelector(".day-fill");
           if (fillEl) {
             fillEl.addEventListener("animationend", () => {
-              habitDay.classList.remove("anim-unpop");
+              habitToday.classList.remove("anim-unpop");
             }, { once: true });
           }
         }
