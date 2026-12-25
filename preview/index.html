@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141415" />
+  <title>Цели 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700&display=swap" rel="stylesheet" />
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css?v=54" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <h1 class="brand" id="appBrand">Цели 2027</h1>
+        <div class="meta-line mono" id="countdownBadge">До 2027 года</div>
+      </div>
+      <button class="icon-btn" id="menuBtn" aria-label="Настройки" title="Настройки">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- OVERVIEW: MODULAR WIDGET BOARD -->
+    <main class="view active" id="view-overview">
+      <section class="stat-strip">
+        <div class="stat-cell">
+          <div class="stat-label" id="lblStatYear">Прогресс года</div>
+          <div class="stat-figure mono" id="overallPct">0%</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label" id="lblStatGoals">Цели</div>
+          <div class="stat-figure mono" id="goalsDoneStat">0 / 0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label" id="lblStatWidgets">Виджеты</div>
+          <div class="stat-figure mono" id="widgetsCountStat">0 / 6</div>
+        </div>
+      </section>
+
+      <div id="widgetsBoard" class="widgets-board"></div>
+    </main>
+
+    <!-- GOALS -->
+    <main class="view" id="view-goals">
+      <div class="view-head">
+        <h2 class="page-title" id="lblGoalsTitle">Мои цели</h2>
+        <button class="ctrl-btn primary sm" id="openGoalModalBtn">Добавить</button>
+      </div>
+      <div class="filter-row" id="categoryFilter"></div>
+      <div id="goalsContainer" class="goals-stack"></div>
+    </main>
+
+    <!-- CAPITAL -->
+    <main class="view" id="view-capital">
+      <div class="view-head">
+        <div class="title-with-cur">
+          <h2 class="page-title" id="lblCapitalTitle">Копилка</h2>
+          <div class="cur-select-wrap">
+            <select id="currencySelect" class="cur-select mono" aria-label="Основная валюта">
+              <option value="$">$</option>
+              <option value="€">€</option>
+              <option value="₴">₴</option>
+              <option value="₽">₽</option>
+              <option value="zł">zł</option>
+              <option value="£">£</option>
+            </select>
+            <svg class="cur-chev" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+          </div>
+        </div>
+        <button class="ctrl-btn primary sm" id="openDepositModalBtn">Пополнить</button>
+      </div>
+      <section class="stat-strip">
+        <div class="stat-cell">
+          <div class="stat-label" id="lblStatRecords">Записей</div>
+          <div class="stat-figure mono" id="logCountVal">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label" id="lblStatAvg">Средний шаг</div>
+          <div class="stat-figure mono" id="logAvgVal">0 $</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label" id="lblStatTotal">Итого</div>
+          <div class="stat-figure mono positive" id="logSumVal">0 $</div>
+        </div>
+      </section>
+      <div id="depositsList" class="list-stack"></div>
+    </main>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav" aria-label="Навигация">
+    <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
+    <button class="nav-btn active" data-tab="overview">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      <span id="navLblOverview">Обзор</span>
+    </button>
+    <button class="nav-btn" data-tab="goals">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+      </svg>
+      <span id="navLblGoals">Цели</span>
+    </button>
+    <button class="nav-btn" data-tab="capital">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><path d="M6 15h4"/>
+      </svg>
+      <span id="navLblCapital">Копилка</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: WIDGET PICKER -->
+  <div class="modal-backdrop" id="widgetPickerModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="widgetPickerTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="widgetPickerTitle">Виджеты</h3>
+          <div class="card-sub" id="widgetPickerSub">Выберите, что показывать на главном экране</div>
+        </div>
+        <button class="icon-btn sm" data-close="widgetPickerModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="widgetPickerList" class="picker-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: DEPOSIT -->
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="depModalTitle">
+      <div class="modal-head">
+        <h3 id="depModalTitle">Новое пополнение</h3>
+        <button class="icon-btn sm" data-close="depositModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="depositForm" class="form">
+        <label>
+          <span id="depAmountLabel">Сумма</span>
+          <div class="amount-cur-row">
+            <input type="number" id="depAmount" min="0.5" step="0.5" placeholder="20" required />
+            <select id="depCurrency" class="dep-cur-select mono" aria-label="Валюта пополнения">
+              <option value="$">$</option>
+              <option value="€">€</option>
+              <option value="₴">₴</option>
+              <option value="₽">₽</option>
+              <option value="zł">zł</option>
+              <option value="£">£</option>
+            </select>
+          </div>
+          <span class="conv-preview mono" id="depConvPreview"></span>
+        </label>
+        <label>
+          <span id="depNoteLabel">Источник или заметка</span>
+          <input type="text" id="depNote" placeholder="Зарплата, фриланс, подарок" maxlength="60" />
+        </label>
+        <label>
+          <span id="depDateLabel">Дата</span>
+          <input type="date" id="depDate" required />
+        </label>
+        <button type="submit" class="btn-full primary" id="depSaveBtn">Сохранить</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GOAL -->
+  <div class="modal-backdrop" id="goalModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+      <div class="modal-head">
+        <h3 id="goalModalTitle">Новая цель</h3>
+        <button class="icon-btn sm" data-close="goalModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="goalForm" class="form">
+        <label>
+          <span id="goalTitleLabel">Название</span>
+          <input type="text" id="goalTitle" placeholder="Пробежать 5 км" maxlength="90" required />
+        </label>
+        <label>
+          <span id="goalCatLabel">Категория</span>
+          <select id="goalCategory">
+            <option value="Финансы">Финансы (авто-привязка к копилке)</option>
+          </select>
+          <span class="field-hint" id="catHint" style="display:none">Если указать сумму в поле «Цель», прогресс подтянется автоматически из Копилки</span>
+        </label>
+        <label id="customCategoryWrap" style="display:none">
+          <span id="goalCustomCatLabel">Название своей категории</span>
+          <input type="text" id="goalCategoryCustom" placeholder="Например: Учёба или Авто" maxlength="32" />
+        </label>
+        <div class="grid-2">
+          <label>
+            <span id="goalTargetLabel">Цель (число)</span>
+            <input type="number" id="goalTarget" min="0" step="1" placeholder="10" />
+          </label>
+          <label>
+            <span id="goalUnitLabel">Единица</span>
+            <input type="text" id="goalUnit" placeholder="шт." maxlength="10" />
+          </label>
+        </div>
+        <button type="submit" class="btn-full primary" id="goalSaveBtn">Сохранить</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD HABIT -->
+  <div class="modal-backdrop" id="habitModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="habitModalTitle">
+      <div class="modal-head">
+        <h3 id="habitModalTitle">Новая привычка</h3>
+        <button class="icon-btn sm" data-close="habitModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="habitForm" class="form">
+        <label>
+          <span id="habitTitleLabel">Название</span>
+          <input type="text" id="habitTitle" placeholder="Тренировка или чтение 20 мин" maxlength="40" required />
+        </label>
+        <button type="submit" class="btn-full primary" id="habitSaveBtn">Добавить привычку</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: HABIT HISTORY -->
+  <div class="modal-backdrop" id="habitHistoryModal">
+    <div class="modal modal-tall" role="dialog" aria-modal="true" aria-labelledby="habitHistoryTitle">
+      <div class="modal-head">
+        <h3 id="habitHistoryTitle">История привычек</h3>
+        <button class="icon-btn sm" data-close="habitHistoryModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="hist-month-nav">
+        <button class="icon-btn sm" id="histPrevBtn" aria-label="Prev">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
+        </button>
+        <div class="hist-month-label" id="histMonthLabel">—</div>
+        <button class="icon-btn sm" id="histNextBtn" aria-label="Next">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
+        </button>
+      </div>
+      <section class="stat-strip hist-stats">
+        <div class="stat-cell">
+          <div class="stat-label" id="lblHistMonthPct">За месяц</div>
+          <div class="stat-figure mono positive" id="histMonthPctVal">0%</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label" id="lblHistDaysDone">Выполнено</div>
+          <div class="stat-figure mono" id="histDaysDoneVal">0</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-label" id="lblHistStreak">Серия</div>
+          <div class="stat-figure mono" id="histStreakVal">0</div>
+        </div>
+      </section>
+      <div id="habitHistoryBody" class="hist-scroll"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT COUNTDOWN -->
+  <div class="modal-backdrop" id="countdownModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cdModalTitle">
+      <div class="modal-head">
+        <h3 id="cdModalTitle">Обратный отсчёт</h3>
+        <button class="icon-btn sm" data-close="countdownModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="countdownForm" class="form">
+        <label>
+          <span id="cdLabelText">Событие</span>
+          <input type="text" id="cdLabel" placeholder="Новый год 2027" maxlength="48" required />
+        </label>
+        <label>
+          <span id="cdDateText">Дата</span>
+          <input type="date" id="cdDate" required />
+        </label>
+        <button type="submit" class="btn-full primary" id="cdSaveBtn">Сохранить</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div class="modal-backdrop" id="menuModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="menuModalTitle">
+      <div class="modal-head">
+        <h3 id="menuModalTitle">Настройки</h3>
+        <button class="icon-btn sm" data-close="menuModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="settings-list">
+        <div class="info-row">
+          <div class="info-k" id="lblSettingsLang">Язык</div>
+          <select id="settingsLanguageSelect" class="cur-select" aria-label="Язык">
+            <option value="auto">Авто (Telegram)</option>
+            <option value="ru">Русский</option>
+            <option value="uk">Українська</option>
+            <option value="en">English</option>
+            <option value="pl">Polski</option>
+            <option value="it">Italiano</option>
+          </select>
+        </div>
+        <div class="info-row">
+          <div class="info-k" id="lblSettingsCurrency">Основная валюта</div>
+          <select id="settingsCurrencySelect" class="cur-select mono" aria-label="Основная валюта">
+            <option value="$">$</option>
+            <option value="€">€</option>
+            <option value="₴">₴</option>
+            <option value="₽">₽</option>
+            <option value="zł">zł</option>
+            <option value="£">£</option>
+          </select>
+        </div>
+        <div class="info-row">
+          <div class="info-k" id="lblSettingsRates">Курсы валют</div>
+          <div class="info-v mono" id="ratesInfoText">Загрузка</div>
+        </div>
+        <div class="info-row">
+          <div class="info-k" id="lblSettingsStorage">Хранилище</div>
+          <div class="info-v mono" id="storageInfoText">localStorage</div>
+        </div>
+        <p class="info-note" id="settingsStorageNote">Внутри Telegram данные автоматически сохраняются в CloudStorage вашего аккаунта, без сервера и оплаты.</p>
+        <button class="btn-full secondary" id="exportBtn">Скопировать копию JSON</button>
+        <button class="btn-full secondary" id="resetDemoBtn">Загрузить базовый шаблон</button>
+        <button class="btn-full danger" id="resetCleanBtn">Очистить всё</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="i18n.js?v=54"></script>
+  <script src="app.js?v=54"></script>
+</body>
+</html>
