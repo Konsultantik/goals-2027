@@ -2148,10 +2148,32 @@
   }
   document.getElementById("currencySelect").addEventListener("change", (e) => setMainCurrency(e.target.value));
   document.getElementById("settingsCurrencySelect").addEventListener("change", (e) => setMainCurrency(e.target.value));
+  const BOT_SYNC_URL = "https://aimly-bot-worker.aimly-bot.workers.dev/api/sync";
+  function syncBotTimeZone() {
+    try {
+      if (!tg || !tg.initData) return;
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+      const lang = activeLang();
+      if (!tz) return;
+      const sig = `${tz}|${lang}`;
+      if (sessionStorage.getItem("aimly_tz_synced") === sig) return;
+      fetch(BOT_SYNC_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ initData: tg.initData, tz, lang }),
+      }).then((r) => {
+        if (r && r.ok) {
+          try { sessionStorage.setItem("aimly_tz_synced", sig); } catch (_) {}
+        }
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   document.getElementById("settingsLanguageSelect").addEventListener("change", (e) => {
     const next = e.target.value;
     state.lang = (next === "auto" || I18N.SUPPORTED_LANGS.includes(next)) ? next : "auto";
     saveState();
+    syncBotTimeZone();
     haptic("light");
     const name = state.lang === "auto" ? t().langAuto : (I18N.LANG_NAMES[activeLang()] || activeLang());
     showToast(t().toastLanguage(name));
@@ -2300,5 +2322,8 @@
   });
 
   loadFxRates();
-  loadState(render);
+  loadState(() => {
+    render();
+    syncBotTimeZone();
+  });
 })();
