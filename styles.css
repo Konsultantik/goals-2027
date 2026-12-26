@@ -1515,8 +1515,8 @@ body::before {
 .picker-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .picker-item .picker-fill-clip {
   position: absolute;
-  inset: -1px;
-  border-radius: var(--radius-input);
+  inset: 0;
+  border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
@@ -1616,13 +1616,16 @@ body::before {
 }
 
 .habit-checkin-btn {
-  flex: 0 0 auto;
-  min-width: 108px;
+  flex: 0 0 116px;
+  width: 116px;
   height: 36px;
-  padding: 0 var(--space-sm);
+  padding: 0 var(--space-xs);
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .day-btn {
@@ -1644,8 +1647,8 @@ body::before {
 .day-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .day-btn .day-fill-clip {
   position: absolute;
-  inset: -1px;
-  border-radius: var(--radius-sm);
+  inset: 0;
+  border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
   z-index: -1;
