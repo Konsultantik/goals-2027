@@ -627,6 +627,8 @@
   let activeFilter = "__all__";
   let editingGoalId = null;
   let editingDepositId = null;
+  let lastAddedGoalId = null;
+  let lastAddedDepositId = null;
 
   function normalizeState(s) {
     const lang = (s.lang === "auto" || I18N.SUPPORTED_LANGS.includes(s.lang)) ? s.lang : "auto";
@@ -720,6 +722,42 @@
     updateGoalPlaceholders(sel.value);
   }
 
+  const MODAL_AMOUNT_CHIPS = {
+    "$":  [10, 25, 50, 100],
+    "€":  [10, 25, 50, 100],
+    "£":  [10, 25, 50, 100],
+    "zł": [50, 100, 250, 500],
+    "₴":  [200, 500, 1000, 2000],
+    "₽":  [500, 1000, 2000, 5000],
+  };
+  let doneCollapsed = false;
+  try { doneCollapsed = localStorage.getItem("goals_done_collapsed") === "1"; } catch (_) {}
+
+  function renderDepositAmountChips() {
+    const wrap = document.getElementById("depAmountChips");
+    const sel = document.getElementById("depCurrency");
+    if (!wrap) return;
+    const c = (sel && sel.value) || cur();
+    const list = MODAL_AMOUNT_CHIPS[c] || [10, 25, 50, 100];
+    wrap.innerHTML = list.map((amt) =>
+      `<button type="button" class="dep-chip mono" data-add-dep-amt="${amt}">+${amt.toLocaleString(locale())} ${c}</button>`
+    ).join("");
+  }
+
+  function updateQuickGoalPlaceholder() {
+    const inp = document.getElementById("quickGoalInput");
+    if (!inp) return;
+    const d = t();
+    const catName = activeFilter !== "__all__" ? activeFilter : (getAllCategories()[0] || "");
+    const key = I18N.CATEGORY_KEYS[String(catName || "").trim()] || "general";
+    const map = d.goalPlaceholders || {};
+    const list = map[key] || map.general || [d.placeholderGoal];
+    inp.placeholder = list[0];
+    inp.setAttribute("aria-label", d.quickGoalAria);
+    const btn = document.getElementById("quickGoalSubmitBtn");
+    if (btn) btn.setAttribute("aria-label", d.quickGoalAddAria);
+  }
+
   function applyStaticI18n() {
     const d = t();
     document.documentElement.lang = activeLang();
@@ -753,6 +791,7 @@
 
     setText("depModalTitle", d.depositModalTitle);
     setText("depAmountLabel", d.labelAmount);
+    setText("depModalChipsHint", d.depModalChipsHint);
     setText("depNoteLabel", d.labelNote);
     setPh("depNote", d.placeholderNote);
     setText("depDateLabel", d.labelDate);
@@ -1042,16 +1081,16 @@
             ${ctrls}
           </div>
           <div class="capital-top" style="margin-top:-6px">
-            <div>
+            <button type="button" class="cap-jump-btn" data-jump="capital">
               <div class="capital-figure mono">${fmtEur(cap)}</div>
-            </div>
-            <div class="ring-compact">
-              <svg class="progress-ring" viewBox="0 0 64 64">
+            </button>
+            <button type="button" class="ring-compact cap-jump-btn" data-jump="capital" aria-label="${escapeHtml(d.navCapital)}">
+              <svg class="progress-ring" viewBox="0 0 64 64" aria-hidden="true">
                 <circle class="ring-bg" cx="32" cy="32" r="26" />
                 <circle class="ring-fg" cx="32" cy="32" r="26" style="stroke-dashoffset:${(circ * (1 - capRingPct / 100)).toFixed(2)}" />
               </svg>
               <span class="ring-dot mono">${Math.round(capRingPct)}%</span>
-            </div>
+            </button>
           </div>
           <div class="quick-row">
             ${(QUICK_PRESETS[cur()] || [10, 20, 50]).map((amt) =>
@@ -1226,6 +1265,7 @@
     }).join("");
   }
 
+  let hasDoneInitialRender = false;
   function render() {
     applyStaticI18n();
     updateCountdown();
@@ -1245,6 +1285,9 @@
     if (selMain) selMain.value = cur();
     if (selSet) selSet.value = cur();
 
+    const streakPill = document.getElementById("topbarStreakPill");
+    if (streakPill) streakPill.hidden = true;
+
     let pctSum = 0, doneCount = 0;
     state.goals.forEach((g) => {
       const pr = goalProgress(g, cap, depCount);
@@ -1258,6 +1301,11 @@
 
     // Render modular widgets board
     const board = document.getElementById("widgetsBoard");
+    if (!hasDoneInitialRender && board) {
+      hasDoneInitialRender = true;
+      board.classList.add("board-entering");
+      setTimeout(() => board.classList.remove("board-entering"), 520);
+    }
     if (state.widgets.length === 0) {
       board.innerHTML = `
         <button class="empty-slot" data-open-picker="1">
@@ -1302,7 +1350,7 @@
       const pct = Math.round(pr.pct * 100);
       const showCatTag = isDoneSection && activeFilter === "__all__";
       return `
-        <div class="goal-row ${pr.done ? "done" : ""} ${isDoneSection ? "done-muted" : ""}">
+        <div class="goal-row ${pr.done ? "done" : ""} ${isDoneSection ? "done-muted" : ""} ${g.id === lastAddedGoalId ? "just-added" : ""}">
           <button class="check-btn" data-toggle="${g.id}" ${g.auto ? "disabled" : ""} aria-label="${escapeHtml(d.ariaMark)}">${pr.done ? CHECK_SVG : ""}</button>
           <div class="goal-body">
             <div class="goal-title">${escapeHtml(g.title)}</div>
@@ -1335,20 +1383,27 @@
     }).join("");
 
     const doneHtml = doneGoals.length
-      ? `<div class="done-section">
-          <div class="done-section-head">
+      ? `<div class="done-section ${doneCollapsed ? "is-collapsed" : ""}">
+          <button type="button" class="done-section-head" data-toggle-done-section="1" aria-expanded="${!doneCollapsed}">
             <span class="done-section-title">${escapeHtml(d.doneSection)}</span>
-            <span class="done-count mono">${doneGoals.length}</span>
-          </div>
+            <span class="done-head-right">
+              <span class="done-count mono">${doneGoals.length}</span>
+              <svg class="done-chev" aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            </span>
+          </button>
           <div class="done-list">${doneGoals.map((g) => renderGoalRow(g, true)).join("")}</div>
         </div>`
       : "";
 
+    updateQuickGoalPlaceholder();
     document.getElementById("goalsContainer").innerHTML = (activeHtml || doneHtml)
       ? `${activeHtml}${doneHtml}`
-      : `<div class="empty-state">${escapeHtml(d.emptyGoals)}</div>`;
+      : `<div class="empty-state-rich">
+          <div class="empty-state-text">${escapeHtml(d.emptyGoals)}</div>
+          <button type="button" class="ctrl-btn primary sm" data-open-new-goal="1">${escapeHtml(d.btnAdd)}</button>
+        </div>`;
 
-    // Deposits tab
+    // Deposits tab — grouped cleanly by month with monthly subtotals (passbook statement)
     const avg = depCount ? cap / depCount : 0;
     document.getElementById("logCountVal").textContent = String(depCount);
     document.getElementById("logAvgVal").textContent = fmtEur(avg);
@@ -1365,15 +1420,36 @@
         return b.idx - a.idx;
       })
       .map((x) => x.d);
-    document.getElementById("depositsList").innerHTML = rev.length
-      ? rev.map((dep) => {
+
+    let depositsHtml = "";
+    if (rev.length) {
+      const monthGroups = [];
+      const monthMap = {};
+      rev.forEach((dep) => {
+        const ym = String(dep.date || "").slice(0, 7) || "other";
+        if (!monthMap[ym]) {
+          monthMap[ym] = { ym, sum: 0, items: [] };
+          monthGroups.push(monthMap[ym]);
+        }
+        monthMap[ym].sum += depositAmountInMain(dep);
+        monthMap[ym].items.push(dep);
+      });
+      depositsHtml = monthGroups.map((grp) => {
+        let monthLabel = grp.ym;
+        if (/^\d{4}-\d{2}$/.test(grp.ym)) {
+          const [y, m] = grp.ym.split("-").map(Number);
+          try {
+            monthLabel = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(new Date(y, m - 1, 1));
+          } catch (_) {}
+        }
+        const rowsHtml = grp.items.map((dep) => {
           const origCur = dep.currency || cur();
           const inMain = depositAmountInMain(dep);
           const origTag = origCur !== cur()
             ? `<span class="dep-orig mono">(${Math.round(dep.amount).toLocaleString(locale())} ${origCur})</span>`
             : "";
           return `
-            <div class="dep-row">
+            <div class="dep-row ${dep.id === lastAddedDepositId ? "just-added" : ""}">
               <div>
                 <div class="dep-note">${escapeHtml(dep.note || d.defaultDepositNote)}${origTag}</div>
                 <div class="dep-date mono">${fmtDateRu(dep.date)}</div>
@@ -1384,8 +1460,37 @@
                 <button class="del-btn" data-del-dep="${dep.id}" aria-label="${escapeHtml(d.ariaDelete)}" title="${escapeHtml(d.ariaDelete)}">${CLOSE_SVG}</button>
               </div>
             </div>`;
-        }).join("")
-      : `<div class="empty-state">${escapeHtml(d.emptyDeposits)}</div>`;
+        }).join("");
+        return `
+          <div class="dep-month-group">
+            <div class="dep-month-head">
+              <span class="dep-month-label">${escapeHtml(monthLabel)}</span>
+              <span class="dep-month-sum mono">+${fmtEur(grp.sum)}</span>
+            </div>
+            <div class="dep-month-rows">${rowsHtml}</div>
+          </div>`;
+      }).join("");
+    } else {
+      depositsHtml = `<div class="empty-state-rich">
+        <div class="empty-state-text">${escapeHtml(d.emptyDeposits)}</div>
+        <button type="button" class="ctrl-btn primary sm" data-open-deposit="1">${escapeHtml(d.btnDeposit)}</button>
+      </div>`;
+    }
+    document.getElementById("depositsList").innerHTML = depositsHtml;
+    if (lastAddedGoalId) {
+      const clearG = lastAddedGoalId;
+      setTimeout(() => {
+        document.querySelectorAll(".goal-row.just-added").forEach((el) => el.classList.remove("just-added"));
+        if (lastAddedGoalId === clearG) lastAddedGoalId = null;
+      }, 1950);
+    }
+    if (lastAddedDepositId) {
+      const clearD = lastAddedDepositId;
+      setTimeout(() => {
+        document.querySelectorAll(".dep-row.just-added").forEach((el) => el.classList.remove("just-added"));
+        if (lastAddedDepositId === clearD) lastAddedDepositId = null;
+      }, 1900);
+    }
 
     if (pendingCapitalAnim) {
       const { from, to } = pendingCapitalAnim;
@@ -1424,6 +1529,7 @@
       createdAt: Date.now(),
     });
     const nextCap = getCapital();
+    lastAddedDepositId = newId;
     pendingCapitalAnim = { from: prevCap, to: nextCap };
     saveState();
     haptic("success");
@@ -1471,6 +1577,7 @@
       lastNotePlaceholder = picked;
       noteEl.placeholder = picked;
     }
+    renderDepositAmountChips();
     updateConvPreview();
     document.getElementById("depositModal").classList.add("open");
     setTimeout(() => {
@@ -1503,7 +1610,10 @@
     const openPicker = el.closest("[data-open-picker]");
     if (openPicker) {
       haptic("light");
-      return document.getElementById("widgetPickerModal").classList.add("open");
+      const pm = document.getElementById("widgetPickerModal");
+      pm.classList.add("open", "picker-entering");
+      setTimeout(() => pm.classList.remove("picker-entering"), 520);
+      return;
     }
 
     const togWidget = el.closest("[data-toggle-widget]");
@@ -1632,6 +1742,12 @@
       haptic("medium");
       showToast(t().toastWidgetRemoved);
       return render();
+    }
+
+    const openNewGoal = el.closest("[data-open-new-goal]");
+    if (openNewGoal) {
+      document.getElementById("openGoalModalBtn").click();
+      return;
     }
 
     const openDep = el.closest("[data-open-deposit]");
@@ -1837,13 +1953,49 @@
       return;
     }
 
+    const togDoneSec = el.closest("[data-toggle-done-section]");
+    if (togDoneSec) {
+      doneCollapsed = !doneCollapsed;
+      try { localStorage.setItem("goals_done_collapsed", doneCollapsed ? "1" : "0"); } catch (_) {}
+      haptic("light");
+      return render();
+    }
+
+    const addDepChip = el.closest("[data-add-dep-amt]");
+    if (addDepChip) {
+      const inp = document.getElementById("depAmount");
+      if (inp) {
+        const curVal = Number(inp.value || 0);
+        const addVal = Number(addDepChip.dataset.addDepAmt || 0);
+        inp.value = String(Math.round((curVal + addVal) * 100) / 100);
+        updateConvPreview();
+        haptic("light");
+      }
+      return;
+    }
+
     const delG = el.closest("[data-del-goal]");
     if (delG) {
-      state.goals = state.goals.filter((x) => x.id !== delG.dataset.delGoal);
-      saveState();
-      haptic("medium");
-      showToast(t().toastGoalDeleted);
-      return render();
+      const idx = state.goals.findIndex((x) => x.id === delG.dataset.delGoal);
+      if (idx >= 0) {
+        const removed = state.goals[idx];
+        state.goals.splice(idx, 1);
+        saveState();
+        haptic("medium");
+        showToast(t().toastGoalDeleted, {
+          label: t().toastUndoBtn,
+          onClick: () => {
+            const insertAt = Math.min(idx, state.goals.length);
+            state.goals.splice(insertAt, 0, removed);
+            saveState();
+            haptic("light");
+            showToast(t().toastRestored);
+            render();
+          },
+        });
+        return render();
+      }
+      return;
     }
 
     const editD = el.closest("[data-edit-dep]");
@@ -1851,12 +2003,56 @@
 
     const delD = el.closest("[data-del-dep]");
     if (delD) {
-      state.deposits = state.deposits.filter((x) => x.id !== delD.dataset.delDep);
-      saveState();
-      haptic("medium");
-      showToast(t().toastRecordDeleted);
-      return render();
+      const idx = state.deposits.findIndex((x) => x.id === delD.dataset.delDep);
+      if (idx >= 0) {
+        const prevCap = getCapital();
+        const removed = state.deposits[idx];
+        state.deposits.splice(idx, 1);
+        const nextCap = getCapital();
+        pendingCapitalAnim = { from: prevCap, to: nextCap };
+        saveState();
+        haptic("medium");
+        showToast(t().toastRecordDeleted, {
+          label: t().toastUndoBtn,
+          onClick: () => {
+            const cBefore = getCapital();
+            const insertAt = Math.min(idx, state.deposits.length);
+            state.deposits.splice(insertAt, 0, removed);
+            pendingCapitalAnim = { from: cBefore, to: getCapital() };
+            saveState();
+            haptic("light");
+            showToast(t().toastRestored);
+            render();
+          },
+        });
+        return render();
+      }
+      return;
     }
+  });
+
+  document.getElementById("quickGoalForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const inp = document.getElementById("quickGoalInput");
+    const title = (inp && inp.value || "").trim();
+    if (!title) {
+      if (inp) { inp.focus(); shakeInput(inp); }
+      return;
+    }
+    const cat = activeFilter !== "__all__" ? activeFilter : (getAllCategories()[0] || t().cats.projects);
+    const newGoalId = "g_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6);
+    state.goals.push({
+      id: newGoalId,
+      cat,
+      title,
+      done: false,
+    });
+    lastAddedGoalId = newGoalId;
+    inp.value = "";
+    saveState();
+    haptic("success");
+    showToast(t().toastGoalAdded);
+    render();
   });
 
   document.getElementById("openDepositModalBtn").addEventListener("click", () => openDepositModal());
@@ -1933,7 +2129,10 @@
   });
 
   document.getElementById("depAmount").addEventListener("input", updateConvPreview);
-  document.getElementById("depCurrency").addEventListener("change", updateConvPreview);
+  document.getElementById("depCurrency").addEventListener("change", () => {
+    renderDepositAmountChips();
+    updateConvPreview();
+  });
 
   function setMainCurrency(next) {
     if (!CURRENCIES.includes(next)) return;

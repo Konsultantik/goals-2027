@@ -517,6 +517,17 @@
 :root[data-skin="terrazzo"] .picker-item,
 :root[data-skin="terrazzo"] .picker-icon,
 :root[data-skin="terrazzo"] .slot-plus,
+:root[data-skin="terrazzo"] .quick-goal-form input,
+:root[data-skin="terrazzo"] .quick-goal-submit,
+:root[data-skin="terrazzo"] .dep-chip {
+  border-radius: 0;
+  border: 1.5px solid var(--color-ink);
+}
+:root[data-skin="terrazzo"] .quick-goal-submit {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  box-shadow: var(--shadow-btn-pri);
+}
 :root[data-skin="terrazzo"] .empty-slot {
   border-radius: 0;
 }
@@ -1185,6 +1196,29 @@
 }
 :root[data-skin="custom"] #view-capital #logSumVal { font-weight: 600; }
 :root[data-skin="custom"] #depositsList { gap: 0; }
+:root[data-skin="custom"] .dep-month-group { margin-bottom: 20px; }
+:root[data-skin="custom"] .dep-month-head {
+  padding: 6px 2px 8px;
+  border-bottom: 1px solid var(--color-rule-strong);
+}
+:root[data-skin="custom"] .dep-month-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  letter-spacing: -0.01em;
+}
+:root[data-skin="custom"] .dep-month-sum {
+  font-family: var(--font-outlier);
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--color-accent);
+}
+:root[data-skin="custom"] .dep-month-rows { gap: 0; }
+:root[data-skin="custom"] .empty-state-rich {
+  border-radius: 24px;
+  background: transparent;
+  padding: 28px 16px;
+}
 :root[data-skin="custom"] .dep-row {
   background: transparent;
   border: none;
@@ -1356,6 +1390,22 @@
   border: 1px solid var(--color-rule-strong);
   background: var(--color-paper);
 }
+:root[data-skin="custom"] .quick-goal-form input {
+  border: 1px solid var(--color-rule);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  border-radius: 999px;
+}
+:root[data-skin="custom"] .quick-goal-form input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  border-color: transparent;
+}
+:root[data-skin="custom"] .dep-chip {
+  border-radius: 999px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-raised);
+  font-family: var(--font-outlier);
+}
 :root[data-skin="custom"] .form input:focus-visible,
 :root[data-skin="custom"] .form select:focus-visible,
 :root[data-skin="custom"] .dep-cur-select:focus-visible,
@@ -1365,7 +1415,15 @@
   border-color: transparent;
 }
 
-/* Stagger animation disabled on re-render to prevent flicker on quick deposits */
+/* Subtle staggered card entrance — strictly first load only (zero flicker on re-render!) */
+:root[data-skin="custom"] #widgetsBoard.board-entering > .card {
+  animation: customCardRise 280ms var(--ease-out) both;
+}
+:root[data-skin="custom"] #widgetsBoard.board-entering > .card:nth-child(2) { animation-delay: 35ms; }
+:root[data-skin="custom"] #widgetsBoard.board-entering > .card:nth-child(3) { animation-delay: 70ms; }
+:root[data-skin="custom"] #widgetsBoard.board-entering > .card:nth-child(4) { animation-delay: 105ms; }
+:root[data-skin="custom"] #widgetsBoard.board-entering > .card:nth-child(5) { animation-delay: 140ms; }
+:root[data-skin="custom"] #widgetsBoard.board-entering > .card:nth-child(6) { animation-delay: 175ms; }
 @keyframes customCardRise {
   from { opacity: 0; transform: translate3d(0, 8px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
