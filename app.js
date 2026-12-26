@@ -4,9 +4,10 @@
   const hasCloud = Boolean(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9"));
   let state = null;
 
-  const STYLES = ["custom", "dose", "garden", "terrazzo"];
+  const STYLES = ["custom", "dusk", "dose", "garden", "terrazzo"];
   const SKIN_BG = {
     custom:   { light: "#f2f4f2", dark: "#080c0a" },
+    dusk:     { light: "#f2f0eb", dark: "#11131a" },
     dose:     { light: "#f7f5ef", dark: "#101715" },
     garden:   { light: "#f3efdf", dark: "#0c140f" },
     terrazzo: { light: "#f4f2ec", dark: "#0b0a09" },
@@ -825,6 +826,9 @@
     setText("cdSaveBtn", d.btnSave);
 
     setText("menuModalTitle", d.settings);
+    setText("lblSettingsGrpAppearance", d.settingsGroupAppearance);
+    setText("lblSettingsGrpData", d.settingsGroupData);
+    setText("lblSettingsGrpActions", d.settingsGroupActions);
     setText("lblSettingsStyle", d.labelStyle);
     setText("lblSettingsTheme", d.labelTheme);
     setText("lblSettingsLang", d.labelLanguage);
@@ -848,7 +852,7 @@
 
     const styleSel = document.getElementById("settingsStyleSelect");
     if (styleSel) {
-      const optMap = { custom: d.styleCustom, dose: d.styleDose, garden: d.styleGarden, terrazzo: d.styleTerrazzo };
+      const optMap = { custom: d.styleCustom, dusk: d.styleDusk, dose: d.styleDose, garden: d.styleGarden, terrazzo: d.styleTerrazzo };
       Object.entries(optMap).forEach(([val, txt]) => {
         const opt = styleSel.querySelector(`option[value="${val}"]`);
         if (opt && txt) opt.textContent = txt;
@@ -2086,7 +2090,7 @@
     applyStyle(next, state.theme || "auto");
     saveState();
     haptic("light");
-    const labels = { custom: "Aimly", dose: "Dose", garden: "Garden", terrazzo: "Terrazzo" };
+    const labels = { custom: "Aimly", dusk: "Dusk", dose: "Dose", garden: "Garden", terrazzo: "Terrazzo" };
     showToast(t().toastStyle(labels[next] || next));
   });
   document.getElementById("settingsThemeSelect").addEventListener("change", (e) => {

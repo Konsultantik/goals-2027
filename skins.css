@@ -1365,6 +1365,400 @@
   border: 1px solid var(--color-rule);
   background: var(--color-paper);
 }
+:root[data-skin="custom"] .settings-card {
+  border-radius: 18px;
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+}
+:root[data-skin="custom"] .settings-card .info-row {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+:root[data-skin="custom"] .settings-card .info-row + .info-row,
+:root[data-skin="custom"] .settings-card .settings-action-row + .settings-action-row {
+  border-top: 1px solid var(--color-rule);
+}
+:root[data-skin="terrazzo"] .settings-card {
+  border-radius: 0;
+  border: 2px solid var(--color-ink);
+}
+:root[data-skin="terrazzo"] .settings-card .info-row {
+  border: none;
+  border-radius: 0;
+}
+:root[data-skin="terrazzo"] .settings-card .info-row + .info-row,
+:root[data-skin="terrazzo"] .settings-card .settings-action-row + .settings-action-row {
+  border-top: 1.5px solid var(--color-ink);
+}
+
+/* =====================================================================
+   DUSK — "Closewise" twilight slate & smoked glass with lit top edge
+   Wix Madefor Display 500 + Wix Madefor Text (full RU/UK/PL/IT/EN!)
+   Periwinkle signal (done / primary / focus) + quiet Apricot (open / linked)
+   Supports BOTH Dusk Slate (dark) and Bone Well (light)
+   ===================================================================== */
+:root[data-skin="dusk"] {
+  color-scheme: dark;
+  --color-paper: oklch(16% 0.015 268);
+  --color-paper-2: oklch(20.5% 0.017 268);
+  --color-paper-3: oklch(13% 0.013 268);
+  --color-surface: oklch(21.5% 0.018 268 / 0.72);
+  --color-raised: oklch(100% 0 0 / 0.06);
+  --color-raised-hover: oklch(100% 0 0 / 0.1);
+  --color-ink: oklch(96% 0.006 75);
+  --color-ink-2: oklch(85% 0.01 262);
+  --color-muted: oklch(69% 0.016 262);
+  --color-rule: oklch(100% 0 0 / 0.08);
+  --color-rule-strong: oklch(100% 0 0 / 0.14);
+
+  --color-accent: oklch(77% 0.1 274);
+  --color-accent-deep: oklch(84% 0.085 274);
+  --color-accent-soft: oklch(77% 0.1 274 / 0.16);
+  --color-accent-ink: oklch(18% 0.035 274);
+  --color-accent-dim: oklch(77% 0.1 274 / 0.14);
+  --color-accent-border: oklch(77% 0.1 274 / 0.48);
+  --color-accent-glow: oklch(77% 0.1 274 / 0.55);
+  --color-accent-glow-soft: oklch(77% 0.1 274 / 0.26);
+  --color-focus: oklch(80% 0.1 274);
+  --star-color: var(--color-accent);
+  --dusk-apricot: oklch(83% 0.095 62);
+  --dusk-apricot-dim: oklch(83% 0.095 62 / 0.13);
+  --dusk-apricot-border: oklch(83% 0.095 62 / 0.3);
+
+  --color-error: oklch(76% 0.12 30);
+  --color-error-dim: oklch(76% 0.12 30 / 0.14);
+  --color-error-border: oklch(76% 0.12 30 / 0.35);
+  --color-error-text: oklch(85% 0.09 32);
+
+  --section-overview-tint: transparent;
+  --section-goals-tint: transparent;
+  --section-capital-tint: transparent;
+  --glint: oklch(100% 0 0 / 0.12);
+  --light: oklch(100% 0 0);
+  --paper-grain: none;
+  --backdrop-bg: oklch(8% 0.02 268 / 0.72);
+  --surface-hover: oklch(100% 0 0 / 0.045);
+  --done-bg: oklch(19% 0.015 268 / 0.5);
+  --done-bar: oklch(100% 0 0 / 0.18);
+  --disabled-bg: oklch(100% 0 0 / 0.04);
+  --disabled-ink: oklch(50% 0.014 264);
+  --track-bg: oklch(100% 0 0 / 0.09);
+  --today-ring: var(--dusk-apricot);
+  --deco-strike: oklch(69% 0.016 262 / 0.55);
+
+  --font-display: "Wix Madefor Display", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: "Wix Madefor Text", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 500;
+  --tracking-display: -0.024em;
+
+  --radius-sm: 8px;
+  --radius-input: 10px;
+  --radius-card: 18px;
+  --radius-panel: 24px;
+
+  --dusk-glass-hi: inset 0 1px 0 oklch(100% 0 0 / 0.12), inset 0 0 0 1px oklch(100% 0 0 / 0.07);
+  --shadow-card: var(--dusk-glass-hi), 0 24px 48px -28px oklch(6% 0.02 268 / 0.78);
+  --shadow-lift: var(--dusk-glass-hi), 0 32px 64px -26px oklch(4% 0.02 268 / 0.88);
+  --shadow-btn-sec: inset 0 1px 0 oklch(100% 0 0 / 0.08), inset 0 0 0 1px oklch(100% 0 0 / 0.09);
+  --shadow-btn-pri: inset 0 1px 0 oklch(100% 0 0 / 0.36), 0 6px 18px -8px oklch(77% 0.1 274 / 0.42);
+  --shadow-btn-pressed: none;
+  --shadow-nav-pill: inset 0 1px 0 oklch(100% 0 0 / 0.14);
+  --shadow-toast: var(--dusk-glass-hi), 0 16px 36px -14px oklch(4% 0.02 268 / 0.82);
+  --dusk-horizon: radial-gradient(ellipse 100% 48% at 50% -12%, oklch(83% 0.095 62 / 0.18), oklch(77% 0.1 274 / 0.12) 42%, transparent 74%);
+}
+
+/* Dusk — Bone Well light mode */
+:root[data-skin="dusk"][data-theme="light"] {
+  color-scheme: light;
+  --color-paper: oklch(95.5% 0.008 75);
+  --color-paper-2: oklch(92% 0.01 75);
+  --color-paper-3: oklch(88% 0.011 75);
+  --color-surface: oklch(99.5% 0.003 75);
+  --color-raised: oklch(93% 0.009 75);
+  --color-raised-hover: oklch(89.5% 0.011 75);
+  --color-ink: oklch(21% 0.016 268);
+  --color-ink-2: oklch(34% 0.016 266);
+  --color-muted: oklch(47% 0.016 265);
+  --color-rule: oklch(87.5% 0.009 75);
+  --color-rule-strong: oklch(78% 0.012 265);
+
+  --color-accent: oklch(45% 0.13 274);
+  --color-accent-deep: oklch(38% 0.12 274);
+  --color-accent-soft: oklch(91% 0.038 274);
+  --color-accent-ink: oklch(99% 0.003 75);
+  --color-accent-dim: oklch(45% 0.13 274 / 0.1);
+  --color-accent-border: oklch(45% 0.13 274 / 0.42);
+  --color-accent-glow: oklch(45% 0.13 274 / 0.4);
+  --color-accent-glow-soft: oklch(45% 0.13 274 / 0.2);
+  --color-focus: oklch(45% 0.13 274);
+  --dusk-apricot: oklch(56% 0.12 58);
+  --dusk-apricot-dim: oklch(83% 0.095 62 / 0.24);
+  --dusk-apricot-border: oklch(56% 0.12 58 / 0.34);
+
+  --backdrop-bg: oklch(21% 0.016 268 / 0.36);
+  --surface-hover: oklch(21% 0.016 268 / 0.03);
+  --done-bg: oklch(92.6% 0.009 75);
+  --done-bar: oklch(21% 0.016 268 / 0.18);
+  --disabled-bg: oklch(92% 0.008 75);
+  --disabled-ink: oklch(58% 0.012 265);
+  --track-bg: oklch(21% 0.016 268 / 0.08);
+  --today-ring: var(--dusk-apricot);
+  --deco-strike: oklch(47% 0.016 265 / 0.55);
+
+  --dusk-glass-hi: inset 0 1px 0 oklch(100% 0 0 / 0.9), inset 0 0 0 1px var(--color-rule);
+  --shadow-card: var(--dusk-glass-hi), 0 12px 28px -18px oklch(21% 0.016 268 / 0.18);
+  --shadow-lift: var(--dusk-glass-hi), 0 22px 44px -20px oklch(21% 0.016 268 / 0.24);
+  --shadow-btn-sec: inset 0 0 0 1px var(--color-rule-strong);
+  --shadow-btn-pri: 0 4px 14px -6px oklch(45% 0.13 274 / 0.48);
+  --shadow-nav-pill: 0 1px 3px oklch(21% 0.016 268 / 0.12);
+  --shadow-toast: 0 12px 28px -10px oklch(21% 0.016 268 / 0.22);
+  --dusk-horizon: radial-gradient(ellipse 100% 44% at 50% -14%, oklch(83% 0.095 62 / 0.26), oklch(91% 0.038 274 / 0.22) 48%, transparent 74%);
+}
+
+/* Dusk twilight sky wash at the very top (matches Closewise dusk mood without an external stock image!) */
+:root[data-skin="dusk"] body {
+  background-color: var(--color-paper);
+  background-image: var(--dusk-horizon);
+  background-repeat: no-repeat;
+  background-size: 100% 340px;
+}
+:root[data-skin="dusk"] body::before { display: none; }
+:root[data-skin="dusk"] .app { padding: 20px 16px 32px; }
+
+/* Calm unhurried Dusk typography */
+:root[data-skin="dusk"] .brand {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+:root[data-skin="dusk"] .page-title {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 500;
+  letter-spacing: -0.024em;
+}
+:root[data-skin="dusk"] .card-title { font-family: var(--font-display); font-weight: 500; font-size: 1rem; }
+:root[data-skin="dusk"] .modal-head h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.12rem; }
+:root[data-skin="dusk"] .capital-figure {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 8.8vw, 2.55rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-skin="dusk"] .cd-days {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 8.8vw, 2.55rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-skin="dusk"] .stat-figure { font-family: var(--font-display); font-weight: 500; font-variant-numeric: tabular-nums; }
+:root[data-skin="dusk"] .mono { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+
+/* Smoked glass surfaces with lit top edge (Closewise signature) */
+:root[data-skin="dusk"] .card,
+:root[data-skin="dusk"] .stat-strip {
+  background: var(--color-surface);
+  background-image: none;
+  border: none;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  color: var(--color-ink);
+}
+:root[data-skin="dusk"] .stat-cell { border-right: 1px solid var(--color-rule); }
+:root[data-skin="dusk"] .stat-cell:last-child { border-right: none; }
+
+/* Ruled reconciliation ledger (Deposits = Closewise bank rows!) */
+:root[data-skin="dusk"] #depositsList { gap: 0; }
+:root[data-skin="dusk"] .dep-month-group {
+  margin-bottom: 16px;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+:root[data-skin="dusk"] .dep-month-head {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-rule);
+}
+:root[data-skin="dusk"] .dep-month-label { font-size: 0.78rem; font-weight: 500; color: var(--color-ink-2); }
+:root[data-skin="dusk"] .dep-month-sum { color: var(--color-accent); font-weight: 500; }
+:root[data-skin="dusk"] .dep-month-rows { gap: 0; }
+:root[data-skin="dusk"] .dep-row {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--color-rule);
+  border-radius: 0;
+  padding: 13px 16px;
+}
+:root[data-skin="dusk"] .dep-row:last-child { border-bottom: none; }
+:root[data-skin="dusk"] .dep-row:hover { background: var(--surface-hover); }
+:root[data-skin="dusk"] .dep-amt { color: var(--color-accent); font-weight: 500; }
+
+/* Goals & nested rows inside glass panes */
+:root[data-skin="dusk"] #view-goals .view-head {
+  background: transparent;
+  border: none;
+  padding: 2px 0 6px;
+}
+:root[data-skin="dusk"] .goals-stack .goal-row {
+  background: var(--color-surface);
+  border: none;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin="dusk"] .card .list-stack .goal-row {
+  background: var(--color-raised);
+  border: none;
+  border-radius: var(--radius-inner);
+}
+:root[data-skin="dusk"] .goal-linked-badge {
+  background: var(--dusk-apricot-dim);
+  color: var(--dusk-apricot);
+  border: 1px solid var(--dusk-apricot-border);
+  border-radius: 999px;
+}
+:root[data-skin="dusk"] .check-btn {
+  border-radius: 999px;
+  border: 1px solid var(--color-rule-strong);
+  background: transparent;
+}
+:root[data-skin="dusk"] .goal-row.done .check-btn {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+/* Pill controls — periwinkle primary, ghost secondary */
+:root[data-skin="dusk"] .ctrl-btn,
+:root[data-skin="dusk"] .btn-full {
+  border-radius: 999px;
+  background: var(--color-raised);
+  color: var(--color-ink);
+  font-weight: 500;
+  box-shadow: var(--shadow-btn-sec);
+}
+:root[data-skin="dusk"] .ctrl-btn:hover,
+:root[data-skin="dusk"] .btn-full.secondary:hover { background: var(--color-raised-hover); }
+:root[data-skin="dusk"] .ctrl-btn.primary,
+:root[data-skin="dusk"] #view-goals .ctrl-btn.primary,
+:root[data-skin="dusk"] .btn-full.primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-btn-pri);
+}
+:root[data-skin="dusk"] .ctrl-btn.primary:hover,
+:root[data-skin="dusk"] #view-goals .ctrl-btn.primary:hover,
+:root[data-skin="dusk"] .btn-full.primary:hover { background: var(--color-accent-deep); }
+:root[data-skin="dusk"] .ctrl-btn:active,
+:root[data-skin="dusk"] .btn-full:active { transform: scale(0.96); box-shadow: none; }
+:root[data-skin="dusk"] .icon-btn {
+  border-radius: 999px;
+  background: var(--color-raised);
+  box-shadow: var(--shadow-btn-sec);
+  color: var(--color-ink-2);
+}
+:root[data-skin="dusk"] .chip {
+  border-radius: 999px;
+  background: var(--color-raised);
+  border: 1px solid var(--color-rule);
+}
+:root[data-skin="dusk"] .chip.active {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  box-shadow: none;
+}
+
+/* Habits & day pills (apricot outline for today!) */
+:root[data-skin="dusk"] .day-btn {
+  border-radius: 10px;
+  background: var(--color-raised);
+  border: 1px solid var(--color-rule);
+  box-shadow: none;
+}
+:root[data-skin="dusk"] .day-btn.on {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: var(--color-accent);
+}
+:root[data-skin="dusk"] .week-dot.today { border-color: var(--dusk-apricot); color: var(--dusk-apricot); }
+:root[data-skin="dusk"] .week-dot.on {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
+  color: var(--color-accent);
+}
+:root[data-skin="dusk"] .hist-day.on {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  border-color: var(--color-accent);
+}
+:root[data-skin="dusk"] .hist-day.today { border-color: var(--dusk-apricot); box-shadow: inset 0 0 0 1px var(--dusk-apricot-border); }
+
+/* Settings & modals on slate glass */
+:root[data-skin="dusk"] .modal {
+  background: var(--color-paper-2);
+  background-image: none;
+  border: none;
+  box-shadow: var(--shadow-lift);
+  border-radius: 24px 24px 0 0;
+}
+:root[data-skin="dusk"] .settings-card,
+:root[data-skin="dusk"] .picker-item,
+:root[data-skin="dusk"] .help-item,
+:root[data-skin="dusk"] .hist-habit-card {
+  background: var(--color-raised);
+  border: 1px solid var(--color-rule);
+  border-radius: 14px;
+}
+:root[data-skin="dusk"] .settings-card .info-row {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+:root[data-skin="dusk"] .settings-card .info-row + .info-row,
+:root[data-skin="dusk"] .settings-card .settings-action-row + .settings-action-row {
+  border-top: 1px solid var(--color-rule);
+}
+:root[data-skin="dusk"] .form input,
+:root[data-skin="dusk"] .form select,
+:root[data-skin="dusk"] .dep-cur-select,
+:root[data-skin="dusk"] .cur-select {
+  background: var(--color-raised);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 10px;
+}
+:root[data-skin="dusk"] .quick-goal-form input {
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule-strong);
+  box-shadow: var(--dusk-glass-hi);
+}
+:root[data-skin="dusk"] .quick-goal-submit {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  box-shadow: var(--shadow-btn-pri);
+}
+:root[data-skin="dusk"] .bottom-nav {
+  background: var(--color-paper-3);
+  border-top: 1px solid var(--color-rule);
+}
+:root[data-skin="dusk"] .nav-indicator {
+  background: var(--color-raised-hover);
+  box-shadow: var(--shadow-nav-pill);
+  border-radius: 12px;
+}
+:root[data-skin="dusk"] .nav-btn.active { color: var(--color-ink); }
+:root[data-skin="dusk"] .nav-btn.active svg { color: var(--color-accent); }
+:root[data-skin="dusk"] .toast {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-toast);
+}
 :root[data-skin="custom"] .empty-slot {
   border-radius: 24px;
   border: 1.5px dashed var(--color-rule-strong);
