@@ -2,11 +2,63 @@
   const STORAGE_KEY = "goals_2027_v2";
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   const hasCloud = Boolean(tg && tg.CloudStorage && tg.isVersionAtLeast && tg.isVersionAtLeast("6.9"));
+  let state = null;
+
+  const STYLES = ["custom", "dose", "garden", "terrazzo"];
+  const SKIN_BG = {
+    custom:   { light: "#f2f4f2", dark: "#080c0a" },
+    dose:     { light: "#f7f5ef", dark: "#101715" },
+    garden:   { light: "#f3efdf", dark: "#0c140f" },
+    terrazzo: { light: "#f4f2ec", dark: "#0b0a09" },
+  };
+
+  function resolveTheme(pref) {
+    if (pref === "light" || pref === "dark") return pref;
+    if (tg && (tg.colorScheme === "light" || tg.colorScheme === "dark")) return tg.colorScheme;
+    if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) return "dark";
+    return "light";
+  }
+
+  function applyStyle(styleName, themePref) {
+    const sk = STYLES.includes(styleName) ? styleName : "custom";
+    if (sk === "dose") delete document.documentElement.dataset.skin;
+    else document.documentElement.dataset.skin = sk;
+    const mode = resolveTheme(themePref || (state ? state.theme : "auto"));
+    const bgHex = (SKIN_BG[sk] && SKIN_BG[sk][mode]) || "#f2f4f2";
+    const meta = document.getElementById("themeColorMeta");
+    if (meta) meta.setAttribute("content", bgHex);
+    if (tg) {
+      try { tg.setHeaderColor(bgHex); tg.setBackgroundColor(bgHex); } catch (_) {}
+    }
+  }
+
+  function applyTheme(pref) {
+    const mode = resolveTheme(pref);
+    document.documentElement.dataset.theme = mode;
+    applyStyle(state ? state.style : "custom", pref);
+  }
 
   if (tg) {
     tg.ready();
     tg.expand();
-    try { tg.setHeaderColor("#141415"); tg.setBackgroundColor("#141415"); } catch (_) {}
+    applyTheme("auto");
+    try {
+      if (tg.onEvent) {
+        tg.onEvent("themeChanged", () => {
+          if (state && (state.theme || "auto") === "auto") applyTheme("auto");
+        });
+      }
+    } catch (_) {}
+  } else {
+    applyTheme("auto");
+  }
+  if (window.matchMedia) {
+    const schemeMq = window.matchMedia("(prefers-color-scheme: light)");
+    const onScheme = () => {
+      if (state && (state.theme || "auto") === "auto") applyTheme("auto");
+    };
+    if (schemeMq.addEventListener) schemeMq.addEventListener("change", onScheme);
+    else if (schemeMq.addListener) schemeMq.addListener(onScheme);
   }
 
   function haptic(type = "light") {
@@ -22,7 +74,21 @@
   const CLOSE_SVG = `<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 4 4 12M4 4l8 8"/></svg>`;
   const EDIT_SVG = `<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11.2 2.4a1.4 1.4 0 0 1 2 2L5.6 12l-2.8.8.8-2.8 7.6-7.6Z"/></svg>`;
   const PLUS_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`;
+  const reducedMotionMq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function prefersReducedMotion() {
+    return Boolean(reducedMotionMq && reducedMotionMq.matches);
+  }
+
+  function shakeInput(el) {
+    if (!el || prefersReducedMotion()) return;
+    el.classList.remove("input-shake");
+    void el.offsetWidth;
+    el.classList.add("input-shake");
+    setTimeout(() => el.classList.remove("input-shake"), 380);
+  }
+
   function spawnHabitStar(targetEl) {
+    if (prefersReducedMotion()) return;
     const rect = targetEl.getBoundingClientRect();
     const star = document.createElement("div");
     star.className = "habit-star-fx";
@@ -49,6 +115,7 @@
   }
 
   function spawnBurstStars(targetEl) {
+    if (prefersReducedMotion()) return;
     let rect = targetEl.getBoundingClientRect();
     try {
       const range = document.createRange();
@@ -92,7 +159,7 @@
     });
   }
   function spawnGoalCelebrate(targetEl) {
-    if (!targetEl) return;
+    if (!targetEl || prefersReducedMotion()) return;
     const rect = targetEl.getBoundingClientRect();
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
@@ -517,6 +584,8 @@
     const dict = I18N.DICT[autoLang] || I18N.DICT.en;
     return {
       lang: "auto",
+      style: "custom",
+      theme: "auto",
       currency: I18N.defaultCurrencyForLang(autoLang),
       widgets: ["capital"],
       categories: DEFAULT_CAT_KEYS.map((k) => dict.cats[k]),
@@ -542,6 +611,8 @@
     const dict = t();
     return {
       lang: keepLang,
+      style: state && STYLES.includes(state.style) ? state.style : "custom",
+      theme: state && state.theme ? state.theme : "auto",
       currency: state && state.currency ? state.currency : I18N.defaultCurrencyForLang(activeLang()),
       widgets: [],
       categories: DEFAULT_CAT_KEYS.map((k) => dict.cats[k]),
@@ -552,12 +623,15 @@
     };
   }
 
-  let state = getDefaultState();
+  state = getDefaultState();
   let activeFilter = "__all__";
   let editingGoalId = null;
+  let editingDepositId = null;
 
   function normalizeState(s) {
     const lang = (s.lang === "auto" || I18N.SUPPORTED_LANGS.includes(s.lang)) ? s.lang : "auto";
+    const style = STYLES.includes(s.style) ? s.style : "custom";
+    const theme = ["auto", "light", "dark"].includes(s.theme) ? s.theme : "auto";
     const dict = I18N.DICT[lang === "auto" ? I18N.detectTelegramLang() : lang] || I18N.DICT.en;
     const baseCats = DEFAULT_CAT_KEYS.map((k) => dict.cats[k]);
     const goals = Array.isArray(s.goals) ? s.goals : [];
@@ -568,6 +642,8 @@
     ]));
     return {
       lang,
+      style,
+      theme,
       currency: CURRENCIES.includes(s.currency) ? s.currency : "$",
       widgets: Array.isArray(s.widgets) ? s.widgets : [],
       categories: cats.length ? cats : baseCats,
@@ -603,11 +679,45 @@
     updateCategoryHint();
   }
 
+  const lastPlaceholderByCat = {};
+  let lastNotePlaceholder = "";
+
+  function pickNextPlaceholder(list, lastVal) {
+    if (!Array.isArray(list) || !list.length) return "";
+    if (list.length === 1) return list[0];
+    const pool = list.filter((x) => x !== lastVal);
+    return pool[Math.floor(Math.random() * pool.length)] || list[0];
+  }
+
+  function updateGoalPlaceholders(catValue) {
+    const titleEl = document.getElementById("goalTitle");
+    const targetEl = document.getElementById("goalTarget");
+    if (!titleEl) return;
+    const d = t();
+    const key = catValue === "__custom__"
+      ? "general"
+      : (I18N.CATEGORY_KEYS[String(catValue || "").trim()] || "general");
+    const map = d.goalPlaceholders || {};
+    const list = map[key] || map.general || [d.placeholderGoal];
+    const picked = pickNextPlaceholder(list, lastPlaceholderByCat[key]);
+    lastPlaceholderByCat[key] = picked;
+    titleEl.placeholder = picked;
+    if (targetEl) {
+      if (key === "finance") {
+        const c = cur();
+        targetEl.placeholder = (c === "₽" || c === "₴") ? "50000" : (c === "zł" ? "5000" : "1000");
+      } else {
+        targetEl.placeholder = "10";
+      }
+    }
+  }
+
   function updateCategoryHint() {
     const sel = document.getElementById("goalCategory");
     const hint = document.getElementById("catHint");
     if (!sel || !hint) return;
     hint.style.display = isCapitalCat(sel.value) ? "block" : "none";
+    updateGoalPlaceholders(sel.value);
   }
 
   function applyStaticI18n() {
@@ -619,6 +729,8 @@
     const setPh = (id, val) => { const el = document.getElementById(id); if (el) el.placeholder = val; };
 
     setText("appBrand", d.appTitle);
+    const helpBtn = document.getElementById("helpBtn");
+    if (helpBtn) { helpBtn.setAttribute("aria-label", d.helpAria); helpBtn.setAttribute("title", d.helpAria); }
     const menuBtn = document.getElementById("menuBtn");
     if (menuBtn) { menuBtn.setAttribute("aria-label", d.settings); menuBtn.setAttribute("title", d.settings); }
 
@@ -674,6 +786,8 @@
     setText("cdSaveBtn", d.btnSave);
 
     setText("menuModalTitle", d.settings);
+    setText("lblSettingsStyle", d.labelStyle);
+    setText("lblSettingsTheme", d.labelTheme);
     setText("lblSettingsLang", d.labelLanguage);
     setText("lblSettingsCurrency", d.labelMainCurrency);
     setText("lblSettingsRates", d.labelRates);
@@ -682,6 +796,37 @@
     setText("exportBtn", d.btnExport);
     setText("resetDemoBtn", d.btnResetDemo);
     setText("resetCleanBtn", d.btnResetClean);
+
+    setText("helpModalTitle", d.helpTitle);
+    setText("helpOverviewTitle", d.helpOverviewTitle);
+    setText("helpOverviewDesc", d.helpOverviewDesc);
+    setText("helpGoalsTitle", d.helpGoalsTitle);
+    setText("helpGoalsDesc", d.helpGoalsDesc);
+    setText("helpCapitalTitle", d.helpCapitalTitle);
+    setText("helpCapitalDesc", d.helpCapitalDesc);
+    setText("helpQuickNote", d.helpQuickNote);
+    setText("helpOkBtn", d.helpBtnOk);
+
+    const styleSel = document.getElementById("settingsStyleSelect");
+    if (styleSel) {
+      const optMap = { custom: d.styleCustom, dose: d.styleDose, garden: d.styleGarden, terrazzo: d.styleTerrazzo };
+      Object.entries(optMap).forEach(([val, txt]) => {
+        const opt = styleSel.querySelector(`option[value="${val}"]`);
+        if (opt && txt) opt.textContent = txt;
+      });
+      styleSel.value = STYLES.includes(state.style) ? state.style : "custom";
+    }
+    const themeSel = document.getElementById("settingsThemeSelect");
+    if (themeSel) {
+      const optAuto = themeSel.querySelector('option[value="auto"]');
+      const optLight = themeSel.querySelector('option[value="light"]');
+      const optDark = themeSel.querySelector('option[value="dark"]');
+      if (optAuto) optAuto.textContent = d.themeAuto;
+      if (optLight) optLight.textContent = d.themeLight;
+      if (optDark) optDark.textContent = d.themeDark;
+      themeSel.value = state.theme || "auto";
+    }
+    applyTheme(state.theme || "auto");
 
     const langSel = document.getElementById("settingsLanguageSelect");
     if (langSel) {
@@ -756,12 +901,32 @@
     return { cur: g.done ? 1 : 0, tgt: 1, pct: g.done ? 1 : 0, done: Boolean(g.done) };
   }
 
-  function showToast(msg) {
+  function showToast(msg, action) {
     const el = document.getElementById("toast");
-    el.textContent = msg;
+    el.innerHTML = "";
+    const txt = document.createElement("span");
+    txt.textContent = msg;
+    el.appendChild(txt);
+    if (action && action.label && typeof action.onClick === "function") {
+      el.classList.add("has-action");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast-action-btn";
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        clearTimeout(showToast._t);
+        el.classList.remove("show", "has-action");
+        action.onClick();
+      });
+      el.appendChild(btn);
+    } else {
+      el.classList.remove("has-action");
+    }
     el.classList.add("show");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    showToast._t = setTimeout(() => {
+      el.classList.remove("show", "has-action");
+    }, action ? 4200 : 1800);
   }
 
   function updateCountdown() {
@@ -811,15 +976,16 @@
     const gridLines = [0, 0.5, 1].map((f) => {
       const y = padT + ih - f * ih;
       return `
-        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(237,237,237,0.07)" stroke-width="1"/>
-        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#85858b" font-family="Inter, sans-serif" font-size="11">${Math.round(maxV * f)}</text>`;
+        <line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="1" stroke-dasharray="${f === 0 ? "none" : "3 4"}"/>
+        <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="var(--text-muted)" font-family="var(--font-outlier)" font-size="10.5">${Math.round(maxV * f)}</text>`;
     }).join("");
 
     const pointsMarkup = coords.map((c, i) => {
       const isLast = i === coords.length - 1;
       return `
-        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isLast ? 4 : 3}" fill="${isLast ? "#4cc38a" : "#19191b"}" stroke="#4cc38a" stroke-width="1.5"/>
-        <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="#85858b" font-family="Inter, sans-serif" font-size="11">${c.date.slice(8, 10)}.${c.date.slice(5, 7)}</text>`;
+        ${isLast ? `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="8" fill="var(--accent)" fill-opacity="0.18"/>` : ""}
+        <circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${isLast ? 4 : 2.8}" fill="${isLast ? "var(--accent)" : "var(--surface)"}" stroke="var(--accent)" stroke-width="2"/>
+        <text x="${c.x.toFixed(1)}" y="${H - 6}" text-anchor="middle" fill="var(--text-muted)" font-family="var(--font-outlier)" font-size="10.5">${c.date.slice(8, 10)}.${c.date.slice(5, 7)}</text>`;
     }).join("");
 
     return {
@@ -828,13 +994,13 @@
         <svg viewBox="0 0 ${W} ${H}">
           <defs>
             <linearGradient id="graphFade" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#4cc38a" stop-opacity="0.16"/>
-              <stop offset="100%" stop-color="#4cc38a" stop-opacity="0"/>
+              <stop offset="0%" style="stop-color:var(--accent);stop-opacity:0.22"/>
+              <stop offset="100%" style="stop-color:var(--accent);stop-opacity:0"/>
             </linearGradient>
           </defs>
           ${gridLines}
           <path d="${areaD}" fill="url(#graphFade)" />
-          <path d="${lineD}" fill="none" stroke="#4cc38a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/>
           ${pointsMarkup}
         </svg>`,
     };
@@ -893,6 +1059,7 @@
             ).join("")}
             <button class="ctrl-btn primary" data-open-deposit="1">${escapeHtml(d.btnOther)}</button>
           </div>
+          <div class="quick-hint">${escapeHtml(d.quickAddHint)}</div>
           <div class="milestones">${msHtml}</div>
         </section>`;
     }
@@ -1139,6 +1306,7 @@
           <button class="check-btn" data-toggle="${g.id}" ${g.auto ? "disabled" : ""} aria-label="${escapeHtml(d.ariaMark)}">${pr.done ? CHECK_SVG : ""}</button>
           <div class="goal-body">
             <div class="goal-title">${escapeHtml(g.title)}</div>
+            ${g.auto === "capital" ? `<span class="goal-linked-badge">${escapeHtml(d.goalLinkedBadge)}</span>` : ""}
             ${showCatTag ? `<div class="goal-cat-tag">${escapeHtml(catDisplayName(g.cat))}</div>` : ""}
             ${g.target ? `
               <div class="bar-track" style="margin-top:8px"><div class="bar-fill ${!isDoneSection && pct >= 100 ? "lead" : ""}" style="width:${pct}%"></div></div>
@@ -1212,7 +1380,8 @@
               </div>
               <div class="dep-right">
                 <span class="dep-amt mono">+${fmtEur(inMain)}</span>
-                <button class="del-btn" data-del-dep="${dep.id}" aria-label="${escapeHtml(d.ariaDelete)}">${CLOSE_SVG}</button>
+                <button class="edit-btn" data-edit-dep="${dep.id}" aria-label="${escapeHtml(d.ariaEdit)}" title="${escapeHtml(d.ariaEdit)}">${EDIT_SVG}</button>
+                <button class="del-btn" data-del-dep="${dep.id}" aria-label="${escapeHtml(d.ariaDelete)}" title="${escapeHtml(d.ariaDelete)}">${CLOSE_SVG}</button>
               </div>
             </div>`;
         }).join("")
@@ -1240,13 +1409,14 @@
     }
   }
 
-  function addDeposit(amount, note, dateIso, depCur) {
+  function addDeposit(amount, note, dateIso, depCur, isQuick = false) {
     const num = Number(amount);
     if (!num || num <= 0) return;
     const prevCap = getCapital();
     const origCur = depCur && CURRENCIES.includes(depCur) ? depCur : cur();
+    const newId = "d_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6);
     state.deposits.push({
-      id: "d_" + Date.now() + "_" + Math.random().toString(16).slice(2, 6),
+      id: newId,
       date: dateIso || new Date().toISOString().slice(0, 10),
       amount: num,
       currency: origCur,
@@ -1258,7 +1428,12 @@
     saveState();
     haptic("success");
     const convTxt = origCur !== cur() ? ` (≈ ${fmtEur(convertAmount(num, origCur, cur()))})` : "";
-    showToast(t().toastAddedAmount(num.toLocaleString(locale()), origCur, convTxt));
+    const msg = t().toastAddedAmount(num.toLocaleString(locale()), origCur, convTxt);
+    if (isQuick) {
+      showToast(msg, { label: t().toastSignBtn, onClick: () => openDepositModal(newId, true) });
+    } else {
+      showToast(msg);
+    }
     render();
   }
 
@@ -1274,14 +1449,33 @@
     }
   }
 
-  function openDepositModal() {
-    document.getElementById("depDate").value = new Date().toISOString().slice(0, 10);
-    document.getElementById("depAmount").value = "";
-    document.getElementById("depCurrency").value = cur();
-    document.getElementById("depNote").value = "";
+  function openDepositModal(depId = null, focusNote = false) {
+    const existing = typeof depId === "string" ? state.deposits.find((x) => x.id === depId) : null;
+    editingDepositId = existing ? existing.id : null;
+    document.getElementById("depModalTitle").textContent = existing ? t().depositModalEdit : t().depositModalTitle;
+    if (existing) {
+      document.getElementById("depDate").value = existing.date || new Date().toISOString().slice(0, 10);
+      document.getElementById("depAmount").value = existing.amount;
+      document.getElementById("depCurrency").value = existing.currency && CURRENCIES.includes(existing.currency) ? existing.currency : cur();
+      const isPlaceholderNote = existing.note === t().quickDepositNote || existing.note === t().defaultDepositNote;
+      document.getElementById("depNote").value = (focusNote && isPlaceholderNote) ? "" : (existing.note || "");
+    } else {
+      document.getElementById("depDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("depAmount").value = "";
+      document.getElementById("depCurrency").value = cur();
+      document.getElementById("depNote").value = "";
+    }
+    const noteEl = document.getElementById("depNote");
+    if (noteEl && Array.isArray(t().notePlaceholders)) {
+      const picked = pickNextPlaceholder(t().notePlaceholders, lastNotePlaceholder);
+      lastNotePlaceholder = picked;
+      noteEl.placeholder = picked;
+    }
     updateConvPreview();
     document.getElementById("depositModal").classList.add("open");
-    setTimeout(() => document.getElementById("depAmount").focus(), 100);
+    setTimeout(() => {
+      document.getElementById(focusNote ? "depNote" : "depAmount").focus();
+    }, 100);
   }
 
   function switchTab(name) {
@@ -1582,7 +1776,7 @@
     }
 
     const quick = el.closest("[data-quick]");
-    if (quick) return addDeposit(Number(quick.dataset.quick), t().quickDepositNote);
+    if (quick) return addDeposit(Number(quick.dataset.quick), t().quickDepositNote, null, null, true);
 
     const closeBtn = el.closest("[data-close]");
     if (closeBtn) return document.getElementById(closeBtn.dataset.close).classList.remove("open");
@@ -1652,6 +1846,9 @@
       return render();
     }
 
+    const editD = el.closest("[data-edit-dep]");
+    if (editD) return openDepositModal(editD.dataset.editDep, false);
+
     const delD = el.closest("[data-del-dep]");
     if (delD) {
       state.deposits = state.deposits.filter((x) => x.id !== delD.dataset.delDep);
@@ -1662,7 +1859,7 @@
     }
   });
 
-  document.getElementById("openDepositModalBtn").addEventListener("click", openDepositModal);
+  document.getElementById("openDepositModalBtn").addEventListener("click", () => openDepositModal());
   document.getElementById("openGoalModalBtn").addEventListener("click", () => {
     editingGoalId = null;
     document.getElementById("goalModalTitle").textContent = t().goalModalNew;
@@ -1681,18 +1878,57 @@
     if (isCustom && inp) setTimeout(() => inp.focus(), 50);
     updateCategoryHint();
   });
+  document.getElementById("helpBtn").addEventListener("click", () => {
+    document.getElementById("helpModal").classList.add("open");
+  });
   document.getElementById("menuBtn").addEventListener("click", () => {
     document.getElementById("menuModal").classList.add("open");
+  });
+  document.getElementById("settingsStyleSelect").addEventListener("change", (e) => {
+    const next = STYLES.includes(e.target.value) ? e.target.value : "custom";
+    state.style = next;
+    applyStyle(next, state.theme || "auto");
+    saveState();
+    haptic("light");
+    const labels = { custom: "Aimly", dose: "Dose", garden: "Garden", terrazzo: "Terrazzo" };
+    showToast(t().toastStyle(labels[next] || next));
+  });
+  document.getElementById("settingsThemeSelect").addEventListener("change", (e) => {
+    const next = ["auto", "light", "dark"].includes(e.target.value) ? e.target.value : "auto";
+    state.theme = next;
+    applyTheme(next);
+    saveState();
+    haptic("light");
+    const label = next === "light" ? t().themeLight : next === "dark" ? t().themeDark : t().themeAuto;
+    showToast(t().toastTheme(label));
   });
 
   document.getElementById("depositForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    addDeposit(
-      document.getElementById("depAmount").value,
-      document.getElementById("depNote").value,
-      document.getElementById("depDate").value,
-      document.getElementById("depCurrency").value
-    );
+    const amt = Number(document.getElementById("depAmount").value);
+    const noteVal = document.getElementById("depNote").value;
+    const dateVal = document.getElementById("depDate").value;
+    const curVal = document.getElementById("depCurrency").value;
+    if (editingDepositId) {
+      const existing = state.deposits.find((x) => x.id === editingDepositId);
+      if (existing && amt > 0) {
+        const prevCap = getCapital();
+        existing.amount = amt;
+        existing.currency = CURRENCIES.includes(curVal) ? curVal : cur();
+        existing.note = (noteVal || t().defaultDepositNote).trim();
+        existing.date = dateVal || existing.date;
+        const nextCap = getCapital();
+        if (prevCap !== nextCap) pendingCapitalAnim = { from: prevCap, to: nextCap };
+        saveState();
+        haptic("success");
+        showToast(t().toastRecordUpdated);
+        render();
+      }
+      editingDepositId = null;
+      document.getElementById("depositModal").classList.remove("open");
+      return;
+    }
+    addDeposit(amt, noteVal, dateVal, curVal, false);
     document.getElementById("depositModal").classList.remove("open");
   });
 
@@ -1726,7 +1962,9 @@
     if (cat === "__custom__") {
       cat = (document.getElementById("goalCategoryCustom").value || "").trim();
       if (!cat) {
-        document.getElementById("goalCategoryCustom").focus();
+        const customEl = document.getElementById("goalCategoryCustom");
+        customEl.focus();
+        shakeInput(customEl);
         return showToast(t().toastEnterCat);
       }
       if (!Array.isArray(state.categories)) state.categories = defaultCatList();
@@ -1846,8 +2084,12 @@
 
   document.getElementById("resetDemoBtn").addEventListener("click", () => {
     const keepLang = state.lang || "auto";
+    const keepStyle = STYLES.includes(state.style) ? state.style : "custom";
+    const keepTheme = state.theme || "auto";
     state = getDefaultState();
     state.lang = keepLang;
+    state.style = keepStyle;
+    state.theme = keepTheme;
     saveState();
     document.getElementById("menuModal").classList.remove("open");
     showToast(t().toastDemoLoaded);

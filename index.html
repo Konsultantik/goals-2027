@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#141415" />
+  <meta name="description" content="Спокойный трекер целей на 2027 год, привычек и накоплений внутри Telegram с поддержкой светлой и тёмной темы." />
+  <meta name="theme-color" content="#f2f4f2" id="themeColorMeta" />
   <title>Цели 2027</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700;800&family=Golos+Text:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;700&family=Onest:wght@400;500;700&family=Unbounded:wght@700&family=Vollkorn:wght@600&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="styles.css?v=53" />
+  <link rel="stylesheet" href="styles.css?v=67" />
+  <link rel="stylesheet" href="skins.css?v=67" />
 </head>
 <body>
   <div class="app">
@@ -18,12 +20,21 @@
         <h1 class="brand" id="appBrand">Цели 2027</h1>
         <div class="meta-line mono" id="countdownBadge">До 2027 года</div>
       </div>
-      <button class="icon-btn" id="menuBtn" aria-label="Настройки" title="Настройки">
+      <div class="topbar-actions">
+        <button class="icon-btn" id="helpBtn" aria-label="Как всё устроено" title="Как всё устроено">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.6 9.4a2.4 2.4 0 0 1 4.6.9c0 1.6-2.2 2.1-2.2 3.4"/>
+            <circle cx="12" cy="17" r="0.6" fill="currentColor" stroke="none"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="menuBtn" aria-label="Настройки" title="Настройки">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
         </svg>
       </button>
+      </div>
     </header>
 
     <!-- OVERVIEW: MODULAR WIDGET BOARD -->
@@ -70,7 +81,7 @@
               <option value="zł">zł</option>
               <option value="£">£</option>
             </select>
-            <svg class="cur-chev" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+            <svg class="cur-chev" aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
           </div>
         </div>
         <button class="ctrl-btn primary sm" id="openDepositModalBtn">Пополнить</button>
@@ -242,7 +253,7 @@
         <button class="icon-btn sm" id="histPrevBtn" aria-label="Prev">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg>
         </button>
-        <div class="hist-month-label" id="histMonthLabel">—</div>
+        <div class="hist-month-label" id="histMonthLabel">…</div>
         <button class="icon-btn sm" id="histNextBtn" aria-label="Next">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>
         </button>
@@ -299,6 +310,23 @@
       </div>
       <div class="settings-list">
         <div class="info-row">
+          <div class="info-k" id="lblSettingsStyle">Стиль</div>
+          <select id="settingsStyleSelect" class="cur-select style-select" aria-label="Стиль">
+            <option value="custom">Aimly (по умолчанию)</option>
+            <option value="dose">Dose (тёплая бумага)</option>
+            <option value="garden">Garden (блокнот)</option>
+            <option value="terrazzo">Terrazzo (архитектурный)</option>
+          </select>
+        </div>
+        <div class="info-row">
+          <div class="info-k" id="lblSettingsTheme">Тема</div>
+          <select id="settingsThemeSelect" class="cur-select" aria-label="Тема">
+            <option value="auto">Авто</option>
+            <option value="light">Светлая</option>
+            <option value="dark">Тёмная</option>
+          </select>
+        </div>
+        <div class="info-row">
           <div class="info-k" id="lblSettingsLang">Язык</div>
           <select id="settingsLanguageSelect" class="cur-select" aria-label="Язык">
             <option value="auto">Авто (Telegram)</option>
@@ -336,8 +364,45 @@
     </div>
   </div>
 
+  <!-- MODAL: HOW IT WORKS -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+      <div class="modal-head">
+        <h3 id="helpModalTitle">Как всё устроено</h3>
+        <button class="icon-btn sm" data-close="helpModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="help-list">
+        <div class="help-item">
+          <div class="help-step mono">1</div>
+          <div>
+            <div class="help-item-title" id="helpOverviewTitle">Обзор</div>
+            <div class="help-item-desc" id="helpOverviewDesc"></div>
+          </div>
+        </div>
+        <div class="help-item">
+          <div class="help-step mono">2</div>
+          <div>
+            <div class="help-item-title" id="helpGoalsTitle">Цели</div>
+            <div class="help-item-desc" id="helpGoalsDesc"></div>
+          </div>
+        </div>
+        <div class="help-item">
+          <div class="help-step mono">3</div>
+          <div>
+            <div class="help-item-title" id="helpCapitalTitle">Копилка</div>
+            <div class="help-item-desc" id="helpCapitalDesc"></div>
+          </div>
+        </div>
+      </div>
+      <p class="info-note help-foot-note" id="helpQuickNote"></p>
+      <button type="button" class="btn-full primary" data-close="helpModal" id="helpOkBtn">Понятно</button>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="i18n.js?v=53"></script>
-  <script src="app.js?v=53"></script>
+  <script src="i18n.js?v=67"></script>
+  <script src="app.js?v=67"></script>
 </body>
 </html>

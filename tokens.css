@@ -1,0 +1,211 @@
+:root {
+  color-scheme: light;
+  --space-3xs: 2px;
+  --space-2xs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 40px;
+  --space-2xl: 64px;
+  --space-3xl: 96px;
+  --space-4xl: 144px;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --text-xl: 1.44rem;
+  --text-2xl: 1.728rem;
+  --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem;
+  --text-display: 1.728rem;
+  --text-section: 1.2rem;
+  --text-title: 1rem;
+  --text-lead: 1rem;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+  --dur-long: 420ms;
+  --stagger: 35ms;
+
+  --container: 520px;
+  --gutter: 16px;
+  --gap-columns: 16px;
+  --section-gap-s: 56px;
+  --section-gap: 72px;
+  --section-gap-l: 96px;
+  --z-base: 1;
+  --z-raised: 10;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-sticky-nav: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+  --z-tooltip: 600;
+
+  /* Dose — Morning paper (default light) */
+  --color-paper: oklch(97.2% 0.012 88);
+  --color-paper-2: oklch(95.6% 0.016 155);
+  --color-paper-3: oklch(92.4% 0.022 92);
+  --color-surface: oklch(99.2% 0.005 88);
+  --color-raised: oklch(94.4% 0.012 88);
+  --color-raised-hover: oklch(91.2% 0.016 88);
+  --color-ink: oklch(21% 0.025 170);
+  --color-ink-2: oklch(31% 0.02 170);
+  --color-muted: oklch(44% 0.022 165);
+  --color-rule: oklch(86.2% 0.019 140);
+  --color-rule-strong: oklch(78% 0.022 145);
+
+  --color-accent: oklch(47% 0.13 160);
+  --color-accent-deep: oklch(39% 0.11 162);
+  --color-accent-soft: oklch(90% 0.065 160);
+  --color-accent-ink: oklch(99% 0.006 160);
+  --color-accent-dim: oklch(47% 0.13 160 / 0.13);
+  --color-accent-border: oklch(47% 0.13 160 / 0.36);
+  --color-accent-glow: oklch(47% 0.13 160 / 0.52);
+  --color-accent-glow-soft: oklch(47% 0.13 160 / 0.28);
+  --color-focus: oklch(45% 0.14 160);
+
+  --color-error: oklch(50% 0.19 25);
+  --color-error-dim: oklch(50% 0.19 25 / 0.1);
+  --color-error-border: oklch(50% 0.19 25 / 0.28);
+  --color-error-text: oklch(42% 0.18 25);
+  --color-success: oklch(47% 0.13 160);
+
+  /* Soft section / pill-organiser day tints */
+  --p-mon: oklch(89% 0.048 26);
+  --p-tue: oklch(90.5% 0.056 68);
+  --p-wed: oklch(93.5% 0.06 98);
+  --p-thu: oklch(89.5% 0.062 160);
+  --p-fri: oklch(90% 0.044 212);
+  --p-sat: oklch(89% 0.042 268);
+  --p-sun: oklch(89% 0.044 322);
+
+  /* Per-section gentle moods */
+  --section-overview-tint: oklch(92% 0.032 160 / 0.42);
+  --section-goals-tint: oklch(94.8% 0.016 155 / 0.72);
+  --section-goals-accent: var(--color-accent);
+  --section-goals-accent-soft: var(--color-accent-soft);
+  --section-capital-tint: oklch(94% 0.01 165 / 0.55);
+
+  --light: oklch(99.5% 0.016 84);
+  --glint: oklch(100% 0 0 / 0.72);
+  --backdrop-bg: oklch(21% 0.025 170 / 0.42);
+  --surface-hover: oklch(21% 0.025 170 / 0.035);
+  --done-bg: oklch(95.2% 0.01 88 / 0.65);
+  --done-bar: oklch(21% 0.025 170 / 0.22);
+  --disabled-bg: oklch(92% 0.01 88);
+  --disabled-ink: oklch(54% 0.015 160);
+  --track-bg: oklch(21% 0.025 170 / 0.08);
+  --today-ring: oklch(21% 0.025 170 / 0.48);
+  --deco-strike: oklch(44% 0.022 165 / 0.55);
+  --star-color: var(--color-accent);
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+
+  --font-display: "Golos Text", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "Golos Text", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-outlier: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 8px;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+
+  --shadow-card: 0 1px 2px oklch(28% 0.03 165 / 0.07), 0 10px 24px -14px oklch(36% 0.06 165 / 0.22);
+  --shadow-lift: 0 1px 2px oklch(28% 0.03 165 / 0.1), 0 16px 32px -18px oklch(36% 0.06 165 / 0.28);
+  --shadow-btn-sec: inset 0 1px 0 var(--glint), 0 0 0 1px var(--color-rule), 0 3px 0 0 var(--color-rule-strong);
+  --shadow-btn-pri: inset 0 1px 0 oklch(100% 0 0 / 0.22), 0 0 0 1px var(--color-accent-deep), 0 3px 0 0 var(--color-accent-deep);
+  --shadow-btn-pri-goals: var(--shadow-btn-pri);
+  --shadow-btn-pressed: inset 0 1px 2px oklch(21% 0.025 170 / 0.12), 0 0 0 1px var(--color-rule-strong), 0 0 0 0 transparent;
+  --shadow-nav-pill: inset 0 1px 0 var(--glint), 0 1px 3px oklch(21% 0.025 170 / 0.1);
+  --shadow-toast: 0 12px 28px -10px oklch(21% 0.025 170 / 0.28);
+
+  --tracking-display: -0.025em;
+  --display-weight: 700;
+
+  /* Compatibility aliases for theme-agnostic references */
+  --bg-deep: var(--color-paper-3);
+  --bg: var(--color-paper);
+  --surface: var(--color-surface);
+  --raised: var(--color-raised);
+  --border: var(--color-rule);
+  --border-strong: var(--color-rule-strong);
+  --text: var(--color-ink);
+  --text-secondary: var(--color-ink-2);
+  --text-muted: var(--color-muted);
+  --accent: var(--color-accent);
+  --accent-dim: var(--color-accent-dim);
+  --danger: var(--color-error);
+  --danger-dim: var(--color-error-dim);
+}
+
+/* Dose — Night colourway (switchable dark mode) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(14.5% 0.012 170);
+  --color-paper-2: oklch(17.5% 0.014 168);
+  --color-paper-3: oklch(11.8% 0.01 170);
+  --color-surface: oklch(18.5% 0.013 170);
+  --color-raised: oklch(23% 0.014 170);
+  --color-raised-hover: oklch(27% 0.016 170);
+  --color-ink: oklch(94.5% 0.008 155);
+  --color-ink-2: oklch(78% 0.012 160);
+  --color-muted: oklch(64% 0.015 162);
+  --color-rule: oklch(95% 0.01 160 / 0.09);
+  --color-rule-strong: oklch(95% 0.01 160 / 0.17);
+
+  --color-accent: oklch(74% 0.13 158);
+  --color-accent-deep: oklch(54% 0.11 160);
+  --color-accent-soft: oklch(28% 0.06 160);
+  --color-accent-ink: oklch(14% 0.02 168);
+  --color-accent-dim: oklch(74% 0.13 158 / 0.15);
+  --color-accent-border: oklch(74% 0.13 158 / 0.4);
+  --color-accent-glow: oklch(74% 0.13 158 / 0.65);
+  --color-accent-glow-soft: oklch(74% 0.13 158 / 0.35);
+  --color-focus: oklch(74% 0.13 158);
+
+  --color-error: oklch(66% 0.19 25);
+  --color-error-dim: oklch(66% 0.19 25 / 0.14);
+  --color-error-border: oklch(66% 0.19 25 / 0.32);
+  --color-error-text: oklch(79% 0.13 24);
+  --color-success: oklch(74% 0.13 158);
+
+  --p-mon: oklch(34% 0.055 24);
+  --p-tue: oklch(35% 0.058 68);
+  --p-wed: oklch(37% 0.06 98);
+  --p-thu: oklch(34% 0.065 160);
+  --p-fri: oklch(34% 0.05 212);
+  --p-sat: oklch(33% 0.048 268);
+  --p-sun: oklch(33% 0.05 322);
+
+  --section-overview-tint: oklch(23% 0.035 160 / 0.44);
+  --section-goals-tint: oklch(21.5% 0.018 162 / 0.72);
+  --section-goals-accent: var(--color-accent);
+  --section-goals-accent-soft: var(--color-accent-dim);
+  --section-capital-tint: oklch(20% 0.012 170 / 0.65);
+
+  --light: oklch(92% 0.02 150 / 0.06);
+  --glint: oklch(100% 0 0 / 0.09);
+  --backdrop-bg: oklch(6% 0.01 170 / 0.68);
+  --surface-hover: oklch(95% 0.01 160 / 0.045);
+  --done-bg: oklch(16% 0.01 170 / 0.72);
+  --done-bar: oklch(95% 0.01 160 / 0.22);
+  --disabled-bg: oklch(20% 0.01 170);
+  --disabled-ink: oklch(48% 0.012 165);
+  --track-bg: oklch(95% 0.01 160 / 0.09);
+  --today-ring: oklch(95% 0.01 160 / 0.52);
+  --deco-strike: oklch(64% 0.015 162 / 0.58);
+  --shadow-card: 0 1px 0 oklch(100% 0 0 / 0.03), 0 14px 28px -18px oklch(4% 0.01 170 / 0.72);
+  --shadow-lift: 0 1px 0 oklch(100% 0 0 / 0.05), 0 18px 36px -18px oklch(4% 0.01 170 / 0.85);
+  --shadow-btn-sec: inset 0 1px 0 var(--glint), 0 0 0 1px var(--color-rule-strong), 0 3px 0 0 oklch(9% 0.01 170);
+  --shadow-btn-pri: inset 0 1px 0 oklch(100% 0 0 / 0.25), 0 0 0 1px var(--color-accent-deep), 0 3px 0 0 var(--color-accent-deep);
+  --shadow-btn-pri-goals: var(--shadow-btn-pri);
+  --shadow-nav-pill: inset 0 1px 0 var(--glint), 0 1px 3px oklch(4% 0.01 170 / 0.4);
+  --shadow-toast: 0 12px 28px -10px oklch(4% 0.01 170 / 0.72);
+}
