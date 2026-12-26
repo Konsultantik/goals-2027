@@ -1365,15 +1365,7 @@
   border-color: transparent;
 }
 
-/* Subtle staggered card entrance when Overview loads or opens */
-:root[data-skin="custom"] #view-overview.active .widgets-board > .card {
-  animation: customCardRise 280ms var(--ease-out) both;
-}
-:root[data-skin="custom"] #view-overview.active .widgets-board > .card:nth-child(2) { animation-delay: 35ms; }
-:root[data-skin="custom"] #view-overview.active .widgets-board > .card:nth-child(3) { animation-delay: 70ms; }
-:root[data-skin="custom"] #view-overview.active .widgets-board > .card:nth-child(4) { animation-delay: 105ms; }
-:root[data-skin="custom"] #view-overview.active .widgets-board > .card:nth-child(5) { animation-delay: 140ms; }
-:root[data-skin="custom"] #view-overview.active .widgets-board > .card:nth-child(6) { animation-delay: 175ms; }
+/* Stagger animation disabled on re-render to prevent flicker on quick deposits */
 @keyframes customCardRise {
   from { opacity: 0; transform: translate3d(0, 8px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
